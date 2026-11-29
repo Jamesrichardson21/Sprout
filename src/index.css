@@ -2793,3 +2793,63 @@ h3 {
   margin-right: 0;
   max-width: none;
 }
+
+/* ---------- world screen sections and locked games ---------- */
+.tile-group {
+  width: min(1000px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tile-group-title {
+  margin: 6px 4px 0;
+  font-size: 22px;
+  color: var(--ink);
+}
+
+.tile {
+  position: relative;
+}
+
+.tile-locked {
+  opacity: 0.55;
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.tile-locked .tile-emoji {
+  filter: grayscale(0.8);
+}
+
+.tile-lock {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--soft);
+}
+
+.locked-note {
+  margin: 6px auto 0;
+}
+
+/* Phones: two or three tiles per row so the whole world fits on screen. */
+@media (max-width: 600px) {
+  .tiles {
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    gap: 12px;
+  }
+  .tile {
+    min-height: 118px;
+    gap: 6px;
+    padding: 8px;
+  }
+  .tile-emoji {
+    font-size: 44px;
+  }
+  .tile-title {
+    font-size: 16px;
+  }
+  .tile-group-title {
+    font-size: 18px;
+  }
+}

@@ -29,4 +29,7 @@ export const PRAISE = [
   'Wow, you did it!',
 ]
 
+/** Quick praise, said now and then after a right answer (see cheer.ts). */
+export const SHORT_PRAISE = ['Yes!', 'Great!', 'Well done!', 'Brilliant!', 'Super!', 'You got it!']
+
 export const TRY_AGAIN = ["Let's listen again.", 'Nearly! Have another go.', "Let's look again together."]

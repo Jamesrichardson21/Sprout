@@ -98,7 +98,7 @@ export function FeelingsFaces({ onDone, onExit, rounds = 5 }: GameProps) {
       options: shuffle([target, ...others]).map((f) => ({ id: f.id, label: f.id, view: <span className="pic face"><Face feeling={f.id as Feeling} /></span> })),
       prompt: () => (useStory ? sayAll([target.story, 'How might you feel?']) : say(`Which face is ${target.id}?`)),
       promptView: <div className="speech-bubble">{useStory ? target.story : `Which face is ${target.id}?`}</div>,
-      afterCorrect: () => say(`That face looks ${target.id}. It's OK to feel ${target.id}.`),
+      teach: () => say(`That face looks ${target.id}. It's OK to feel ${target.id}.`),
     }
   }, [p])
   return <ChoiceGame game="feelings-faces" title="Feelings Faces" emoji="😊" rounds={rounds} makeRound={makeRound} onDone={onDone} onExit={onExit} />

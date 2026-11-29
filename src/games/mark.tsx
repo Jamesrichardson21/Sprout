@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { Pic, picUrl } from '../components/Pic'
+import { timeToTalk } from '../lib/cheer'
 import { GameFrame } from '../components/GameFrame'
 import { Tracer } from '../components/Tracer'
 import { Burst } from '../components/Burst'
@@ -62,7 +63,7 @@ export function TraceGame({ kind, onDone, onExit, rounds = 3, focus }: TraceGame
     record(traceSkill(shape), true, support === 0 || offTrack > 3, `trace-${kind}`)
     setCelebrate(true)
     void playSfx('sparkle')
-    await say(pick(PRAISE))
+    if (timeToTalk()) await say(pick(PRAISE))
     if (kind === 'letter') {
       const snd = SOUNDS.find((s) => s.grapheme === shape.label)
       if (snd) {

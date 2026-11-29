@@ -4,7 +4,7 @@ import { Pic } from '../components/Pic'
 import { GrownUpGate } from '../components/GrownUpGate'
 import { Burst } from '../components/Burst'
 import { useChild } from '../lib/store'
-import { GAMES, WORLDS, type WorldId } from '../games/registry'
+import { GAMES, WORLDS, lockReason, type GameDef, type WorldId } from '../games/registry'
 import { cardState } from '../lib/learner'
 import { soundSkill, unlockedSounds } from '../lib/curriculum'
 import { playSfx, say, sayAll } from '../lib/speech'
@@ -96,10 +96,36 @@ export function Home({ onWorld, onSession, onParent, onSwitch }: HomeProps) {
 export function WorldScreen({ world, onGame, onBack }: { world: WorldId; onGame: (id: string) => void; onBack: () => void }) {
   const p = useChild()
   const w = WORLDS.find((x) => x.id === world)!
-  const games = GAMES.filter((g) => g.world === world && g.available(p))
+  const games = GAMES.filter((g) => g.world === world)
+  const groups = [...new Set(games.map((g) => g.group ?? ''))]
+  const anyLocked = games.some((g) => !g.available(p))
   useEffect(() => {
     void say(`${w.title}. Pick a game!`)
   }, [w.title])
+  const tile = (g: GameDef) => {
+    const open = g.available(p)
+    const lock = open ? null : lockReason(g, p)
+    return (
+      <button
+        key={g.id}
+        className={`tile ${open ? '' : 'tile-locked'}`}
+        onClick={() => {
+          if (lock) {
+            void playSfx('blip')
+            void say(lock.say)
+            return
+          }
+          void playSfx('pop')
+          onGame(g.id)
+        }}
+        aria-label={open ? g.title : `${g.title}, locked`}
+      >
+        <span className="tile-emoji"><Pic e={g.emoji} /></span>
+        <span className="tile-title">{g.title}</span>
+        {lock && <span className="tile-lock">🔒 {lock.note}</span>}
+      </button>
+    )
+  }
   return (
     <div className="screen world-screen" style={{ ['--world' as string]: w.colour }}>
       <header className="home-bar">
@@ -111,22 +137,13 @@ export function WorldScreen({ world, onGame, onBack }: { world: WorldId; onGame:
         </h1>
         <div className="icon-btn-spacer" />
       </header>
-      <div className="tiles">
-        {games.map((g) => (
-          <button
-            key={g.id}
-            className="tile"
-            onClick={() => {
-              void playSfx('pop')
-              onGame(g.id)
-            }}
-            aria-label={g.title}
-          >
-            <span className="tile-emoji"><Pic e={g.emoji} /></span>
-            <span className="tile-title">{g.title}</span>
-          </button>
-        ))}
-      </div>
+      {groups.map((name) => (
+        <section key={name} className="tile-group">
+          {name && <h2 className="tile-group-title">{name}</h2>}
+          <div className="tiles">{games.filter((g) => (g.group ?? '') === name).map(tile)}</div>
+        </section>
+      ))}
+      {anyLocked && <p className="small locked-note">Games with a 🔒 open as your child learns more sounds or gets older. Grown-ups can change the phonics stage in Settings.</p>}
     </div>
   )
 }

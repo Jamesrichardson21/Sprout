@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pic } from '../components/Pic'
 import { ChoiceGame, type ChoiceRound } from '../components/ChoiceGame'
+import { cheer } from '../lib/cheer'
 import { GameFrame } from '../components/GameFrame'
 import { Burst } from '../components/Burst'
 import { useChild, useStore } from '../lib/store'
@@ -11,7 +12,7 @@ import { CLEAR_PICTURES, RHYME_FAMILIES, SAFARI, picturesWithSound, spokenNoise,
 import { BLEND_WORDS, type BlendWord } from '../data/words'
 import { matchableSounds, pickPractice, soundSkill, soundsLike, unlockedSounds, unlockedWords } from '../lib/curriculum'
 import { cardState, optionCount } from '../lib/learner'
-import { pick, sample, shuffle, PRAISE } from '../lib/random'
+import { pick, sample, shuffle } from '../lib/random'
 import { playSegmented, playSfx, playSound, say, sayAll, wait } from '../lib/speech'
 import type { Profile } from '../lib/profile'
 import type { GameProps } from './types'
@@ -60,7 +61,7 @@ export function SoundSafari({ onDone, onExit, rounds = 5 }: GameProps) {
             🔊 <span className="noise-word">“{target.noise}”</span>
           </button>
         ),
-        afterCorrect: () => say(`The ${target.thing} says ${spokenNoise(target)}!`),
+        teach: () => say(`The ${target.thing} says ${spokenNoise(target)}!`),
       }
     },
     [p],
@@ -98,7 +99,7 @@ export function SoundToPicture({ onDone, onExit, rounds = 5, focus }: GameProps)
           🔊 {showLetter && <span className="grapheme">{target.grapheme}</span>}
         </button>
       ),
-      afterCorrect: () => say(answer.word),
+      teach: () => say(answer.word),
     }
   }, [p, focus, showLetter])
   return <ChoiceGame game="sound-to-picture" title="Sound to Picture" emoji="👂" rounds={rounds} makeRound={makeRound} onDone={onDone} onExit={onExit} />
@@ -132,7 +133,7 @@ export function PictureToSound({ onDone, onExit, rounds = 5 }: GameProps) {
       })),
       prompt: () => sayAll([pic.word, target.position === 'start' ? 'What sound does it start with?' : target.position === 'end' ? 'What sound does it end with?' : 'Which sound can you hear in the middle?']),
       promptView: <Emoji e={pic.emoji} big />,
-      afterCorrect: async () => {
+      teach: async () => {
         await playSound(target.id)
         await say(pic.word)
       },
@@ -175,9 +176,7 @@ export function SoundToLetter({ onDone, onExit, rounds = 5, focus }: GameProps) 
           🔊
         </button>
       ),
-      afterCorrect: async () => {
-        await sayAll([target.keyword])
-      },
+      teach: () => say(target.keyword),
     }
   }, [p, focus])
   return <ChoiceGame game="sound-to-letter" title="Sound to Letter" emoji="🔤" rounds={rounds} makeRound={makeRound} onDone={onDone} onExit={onExit} optionClass="options-letters" />
@@ -199,7 +198,7 @@ export function OddOneOut({ onDone, onExit, rounds = 5 }: GameProps) {
       options: shuffle([...pair, odd]).map((x) => ({ id: x.word, label: x.word, view: <Emoji e={x.emoji} />, preview: () => void say(x.word) })),
       prompt: () => sayAll([pair[0].word, pair[1].word, odd.word, 'Which one starts with a different sound?'], 150),
       promptView: <div className="speech-bubble">Which one is different?</div>,
-      afterCorrect: async () => {
+      teach: async () => {
         await say('These two both start with')
         await playSound(target.id)
       },
@@ -228,8 +227,8 @@ export function RobotTalk({ onDone, onExit, rounds = 5 }: GameProps) {
         await playSegmented(target.sounds, 450)
       },
       promptView: <span className="robot" aria-hidden="true">🤖</span>,
-      afterCorrect: async () => {
-        await playSegmented(target.sounds, 200)
+      teach: async () => {
+        await playSegmented(target.sounds, 120)
         await say(target.word)
       },
     }
@@ -288,10 +287,7 @@ export function SoundTrain({ onDone, onExit, rounds = 5 }: GameProps) {
     if (misses === 0) record('read:blend', w.word === word.word, false, 'sound-train')
     if (w.word === word.word) {
       setSolved(true)
-      void playSfx('correct')
-      await say(pick(PRAISE))
-      await say(word.word)
-      await wait(400)
+      await cheer({ helped: misses > 0, words: () => say(word.word) })
       if (index + 1 >= rounds) return onDone()
       setIndex(index + 1)
       setWord(pick(words.filter((x) => x.word !== word.word)) ?? word)
@@ -374,7 +370,7 @@ export function RhymePairs({ onDone, onExit }: GameProps) {
     record('tunein:rhyme', rhyme, false, 'rhyme-pairs')
     if (rhyme) {
       void playSfx('correct')
-      await sayAll([a.word, b.word, 'They rhyme!'], 100)
+      await sayAll([a.word, b.word, 'They rhyme!'], 40)
       const m = [...matched, a.key, b.key]
       setMatched(m)
       setOpen([])

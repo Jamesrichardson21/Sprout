@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChoiceGame, type ChoiceRound } from '../components/ChoiceGame'
+import { cheer } from '../lib/cheer'
 import { GameFrame } from '../components/GameFrame'
 import { BlendSlider } from '../components/BlendSlider'
 import { Burst } from '../components/Burst'
@@ -14,7 +15,7 @@ import { AMBIGUOUS, CLEAR_PICTURES, PICTURES, type Picture } from '../data/pictu
 import { ALIEN_WORDS, BLEND_WORDS, TRICKY_PARTS, graphemesOf, type BlendWord } from '../data/words'
 import { soundsLike, unlockedSounds, unlockedWords } from '../lib/curriculum'
 import { optionCount } from '../lib/learner'
-import { pick, sample, shuffle, PRAISE } from '../lib/random'
+import { pick, sample, shuffle } from '../lib/random'
 import { playKey, playSegmented, playSfx, playSound, say, sayAll, wait } from '../lib/speech'
 import type { GameProps } from './types'
 
@@ -97,12 +98,13 @@ function BuildWord({ mode, onDone, onExit, rounds = 4 }: GameProps & { mode: 'so
       if (n === word.sounds.length) {
         setDone(true)
         record(skill, misses === 0, false, mode === 'sounds' ? 'sound-buttons' : 'word-builder')
-        void playSfx('correct')
-        await wait(500)
-        await playSegmented(word.sounds, 120)
-        await say(word.word)
-        await say(pick(PRAISE))
-        await wait(400)
+        await cheer({
+          helped: misses > 0,
+          words: async () => {
+            await playSegmented(word.sounds, 90)
+            await say(word.word)
+          },
+        })
         if (index + 1 >= rounds) return onDone()
         setIndex(index + 1)
         setWord(pick(words.filter((w) => w.word !== word.word)) ?? word)
@@ -210,10 +212,10 @@ export function TrickyTower({ onDone, onExit, rounds = 5 }: GameProps) {
             </button>
           </div>
         ),
-        afterCorrect: async () => {
+        afterCorrect: () => {
           built.current = [...built.current, target]
-          await say(target)
         },
+        teach: () => say(target),
       }
     },
     [p],
@@ -283,7 +285,7 @@ export function WhereSound({ onDone, onExit, rounds = 5 }: GameProps) {
           </button>
         </div>
       ),
-      afterCorrect: () => say(POS_LINE[spot.pos]),
+      teach: () => say(POS_LINE[spot.pos]),
     }
   }, [spots])
   return <ChoiceGame game="where-sound" title="Where's the Sound?" emoji="🚃" rounds={rounds} makeRound={makeRound} onDone={onDone} onExit={onExit} optionClass="options-where" />
@@ -336,13 +338,10 @@ export function SillyOrReal({ onDone, onExit, rounds = 6 }: GameProps) {
       return
     }
     setAnswer(cur.alien ? 'alien' : 'real')
-    void playSfx('correct')
-    if (cur.alien) await say("Yes! That's an alien word.")
-    else {
-      await say(cur.w.word)
-      await say("Yes! That's a real word.")
-    }
-    await wait(700)
+    await cheer({
+      helped: missed,
+      words: () => (cur.alien ? say("Yes! That's an alien word.") : say(cur.w.word)),
+    })
     if (index + 1 >= rounds) return onDone()
     setIndex(index + 1)
     setAnswer(null)
@@ -379,7 +378,11 @@ export function SillyOrReal({ onDone, onExit, rounds = 6 }: GameProps) {
 // Stretch and Say: practise blending with the finger slider.
 export function StretchSay({ onExit }: GameProps) {
   const p = useChild()
-  const words = useMemo(() => shuffle(unlockedWords(p)), [p.phonicsStage]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Before enough sounds are unlocked, use the first easy words (sat, pin, map, dog, cat ...).
+  const words = useMemo(() => {
+    const mine = unlockedWords(p)
+    return shuffle(mine.length >= 4 ? mine : BLEND_WORDS.filter((w) => w.sounds.every((s) => SOUND_BY_ID[s].set <= 3)))
+  }, [p.phonicsStage]) // eslint-disable-line react-hooks/exhaustive-deps
   const [i, setI] = useState(0)
   const [heard, setHeard] = useState(false)
   useEffect(() => {

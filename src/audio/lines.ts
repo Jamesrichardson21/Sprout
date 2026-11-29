@@ -9,7 +9,7 @@ import { SHAPE_FACTS } from '../data/shapes'
 import { PICTURES, RHYME_FAMILIES, SAFARI, spokenNoise } from '../data/pictures'
 import { BLEND_WORDS } from '../data/words'
 import { ALL_SHAPES } from '../data/tracing'
-import { PRAISE, TRY_AGAIN } from '../lib/random'
+import { PRAISE, SHORT_PRAISE, TRY_AGAIN } from '../lib/random'
 import { NUMBER_WORDS } from './norm'
 
 /** Shape descriptions exactly as Mark Makers says them. */
@@ -33,7 +33,7 @@ export function dataLines(): string[] {
   const out: string[] = []
   const add = (...t: string[]) => out.push(...t)
 
-  add(...PRAISE, ...TRY_AGAIN, 'Which plate has more?', 'Which plate has fewer?')
+  add(...PRAISE, ...SHORT_PRAISE, ...TRY_AGAIN, 'Which plate has more?', 'Which plate has fewer?')
   for (let n = 0; n <= 20; n++) {
     const w = NUMBER_WORDS[n]
     add(w, `${w}!`, `Find ${w}`, `Find number ${n}.`, `It's ${w}.`, `Tap ${w}.`)

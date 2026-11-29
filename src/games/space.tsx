@@ -4,13 +4,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChoiceGame, type ChoiceRound } from '../components/ChoiceGame'
+import { cheer } from '../lib/cheer'
 import { GameFrame } from '../components/GameFrame'
 import { Burst } from '../components/Burst'
 import { Pic } from '../components/Pic'
 import { Arrow, BusStop } from '../components/Face'
 import { useChild, useStore } from '../lib/store'
 import { optionCount } from '../lib/learner'
-import { pick, randInt, sample, shuffle, PRAISE } from '../lib/random'
+import { pick, randInt, sample, shuffle } from '../lib/random'
 import { playSfx, say, sayAll, wait } from '../lib/speech'
 import { NUMBER_WORDS } from '../audio/norm'
 import { SHAPE_FACTS, type ShapeFacts } from '../data/shapes'
@@ -111,7 +112,7 @@ export function ShapeDetective({ onDone, onExit, rounds = 5 }: GameProps) {
       })),
       prompt: () => say(question),
       promptView: <div className="speech-bubble">{question}</div>,
-      afterCorrect: () => say(`It's a ${target.name}!`),
+      teach: () => say(`It's a ${target.name}!`),
     }
   }, [p])
   return <ChoiceGame game="shape-detective" title="Shape Detective" emoji="🔍" rounds={rounds} makeRound={makeRound} onDone={onDone} onExit={onExit} />
@@ -158,7 +159,7 @@ export function SizeLineUp({ onDone, onExit, rounds = 4 }: GameProps) {
   }, [index, prompt])
 
   const nextRound = async () => {
-    await wait(600)
+    await wait(150)
     if (index + 1 >= rounds) return onDone()
     setIndex(index + 1)
     setMisses(0)
@@ -179,8 +180,7 @@ export function SizeLineUp({ onDone, onExit, rounds = 4 }: GameProps) {
       if (next.length === order.length) {
         setSolved(true)
         record('math:measure', misses === 0, false, 'size-line-up')
-        void playSfx('correct')
-        await say(pick(PRAISE))
+        await cheer({ helped: misses > 0 })
         void nextRound()
       }
     } else {
@@ -196,8 +196,7 @@ export function SizeLineUp({ onDone, onExit, rounds = 4 }: GameProps) {
     if (misses === 0) record('math:measure', right, false, 'size-line-up')
     if (right) {
       setSolved(true)
-      void playSfx('correct')
-      await say('The heavy side goes down!')
+      await cheer({ helped: misses > 0, words: () => say('The heavy side goes down!') })
       void nextRound()
     } else {
       void playSfx('tryagain')
@@ -251,6 +250,8 @@ export function SizeLineUp({ onDone, onExit, rounds = 4 }: GameProps) {
 
 // ---------------------------------------------------------------------------
 // Number Line Hop
+const HOP_MS = 230
+
 function NumberTrack({ from, to, start, target }: { from: number; to: number; start: number; target: number | null }) {
   const [at, setAt] = useState(start)
   useEffect(() => setAt(start), [start])
@@ -264,7 +265,7 @@ function NumberTrack({ from, to, start, target }: { from: number; to: number; st
         cur += step
         setAt(cur)
         void playSfx('blip', 1 + Math.abs(cur - start) * 0.08)
-      }, 380)
+      }, HOP_MS)
     }
     window.addEventListener('sprout:hop', hop)
     return () => window.removeEventListener('sprout:hop', hop)
@@ -319,9 +320,9 @@ export function NumberLineHop({ onDone, onExit, rounds = 5 }: GameProps) {
       promptView: <NumberTrack from={from} to={to} start={start} target={answer} />,
       afterCorrect: async () => {
         window.dispatchEvent(new Event('sprout:hop'))
-        await wait(380 * Math.abs(answer - start) + 300)
-        await say(NUMBER_WORDS[answer])
+        await wait(HOP_MS * Math.abs(answer - start) + 150)
       },
+      teach: () => say(NUMBER_WORDS[answer]),
     }
   }, [p])
   return <ChoiceGame game="number-line" title="Number Line Hop" emoji="🐰" rounds={rounds} makeRound={makeRound} onDone={onDone} onExit={onExit} optionClass="options-numbers" />
@@ -409,8 +410,8 @@ export function BusDirections({ onDone, onExit, rounds = 3 }: GameProps) {
     setArrived(true)
     record('math:directions', !failed.current && count <= board.best + 2, false, 'bus-directions')
     void playSfx('fanfare')
-    await say('You made it to the bus stop!')
-    await wait(500)
+    if (failed.current) await say('You made it to the bus stop!')
+    await wait(900)
     if (index + 1 >= rounds) return onDone()
     const b = makeBoard(p.age)
     setIndex(index + 1)

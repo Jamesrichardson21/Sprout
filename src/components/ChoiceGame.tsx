@@ -3,7 +3,8 @@ import { GameFrame } from './GameFrame'
 import { Burst } from './Burst'
 import { useStore } from '../lib/store'
 import { playSfx, say, wait } from '../lib/speech'
-import { pick, PRAISE, TRY_AGAIN } from '../lib/random'
+import { pick, TRY_AGAIN } from '../lib/random'
+import { cheer } from '../lib/cheer'
 
 export interface ChoiceOption {
   id: string
@@ -19,7 +20,10 @@ export interface ChoiceRound {
   options: ChoiceOption[]
   prompt: () => Promise<void>
   promptView: ReactNode
-  afterCorrect?: () => Promise<void>
+  /** Always runs after a right answer (animations, state), alongside the cheer. */
+  afterCorrect?: () => Promise<void> | void
+  /** What to say about the answer ("It's a circle!"). Said after a miss, and now and then otherwise. */
+  teach?: () => Promise<void>
 }
 
 interface Props {
@@ -57,7 +61,7 @@ export function ChoiceGame({ game, title, emoji, rounds, makeRound, onDone, onEx
       onDone()
       return
     }
-    const t = setTimeout(() => void round.prompt(), 350)
+    const t = setTimeout(() => void round.prompt(), 250)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [round])
@@ -87,12 +91,9 @@ export function ChoiceGame({ game, title, emoji, rounds, makeRound, onDone, onEx
     if (right) {
       busy.current = true
       setSolved(true)
-      void playSfx('correct')
-      await wait(250)
-      void playSfx('sparkle')
-      await say(pick(PRAISE))
-      if (round.afterCorrect) await round.afterCorrect()
-      await wait(500)
+      const extra = round.afterCorrect?.()
+      await cheer({ helped: misses > 0, words: round.teach })
+      await extra
       next()
       return
     }

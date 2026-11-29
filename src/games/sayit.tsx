@@ -6,6 +6,7 @@
 // listens and taps "Yes!" or "Try again" instead.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { cheer } from '../lib/cheer'
 import { GameFrame } from '../components/GameFrame'
 import { BlendSlider } from '../components/BlendSlider'
 import { Burst } from '../components/Burst'
@@ -13,7 +14,7 @@ import { Pic } from '../components/Pic'
 import { useChild, useStore } from '../lib/store'
 import { SOUND_BY_ID } from '../data/sounds'
 import { pickPractice, soundSkill, unlockedSounds, unlockedWords } from '../lib/curriculum'
-import { pick, PRAISE } from '../lib/random'
+import { pick } from '../lib/random'
 import { playBlob, playSfx, playSound, say, wait } from '../lib/speech'
 import { MicError, canRecognise, heardWord, micState, recognise, recordClip } from '../lib/voice'
 import type { GameProps } from './types'
@@ -125,9 +126,7 @@ export function SaySound({ onDone, onExit, rounds = 5 }: GameProps) {
       return model()
     }
     setPhase('done')
-    void playSfx('correct')
-    await say(pick(PRAISE))
-    await wait(500)
+    await cheer({ helped: tries > 0 })
     if (index + 1 >= rounds) return onDone()
     setIndex(index + 1)
     setTries(0)
@@ -192,10 +191,7 @@ export function ReadAloud({ onDone, onExit, rounds = 5 }: GameProps) {
 
   const succeed = async () => {
     setPhase('done')
-    void playSfx('correct')
-    await say(word.word)
-    await say('Brilliant reading!')
-    await wait(500)
+    await cheer({ helped: tries > 0, words: () => say(word.word) })
     if (index + 1 >= rounds) return onDone()
     setIndex(index + 1)
     setHelp(false)

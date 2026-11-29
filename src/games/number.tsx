@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Pic } from '../components/Pic'
 import { ChoiceGame, type ChoiceRound } from '../components/ChoiceGame'
+import { cheer } from '../lib/cheer'
 import { GameFrame } from '../components/GameFrame'
 import { Burst } from '../components/Burst'
 import { useChild, useStore } from '../lib/store'
 import { numberRange } from '../lib/curriculum'
 import { optionCount } from '../lib/learner'
-import { pick, randInt, sample, shuffle, PRAISE } from '../lib/random'
-import { playSfx, say, sayAll, wait } from '../lib/speech'
+import { pick, randInt, sample, shuffle } from '../lib/random'
+import { playSfx, say, sayAll } from '../lib/speech'
 import type { GameProps } from './types'
 
 const CRITTERS = ['🐞', '🐸', '🐥', '🐟', '🐌', '🐝', '🦋', '🐢', '🐰', '🐭']
@@ -70,9 +71,7 @@ export function CountCritters({ onDone, onExit, rounds = 4 }: GameProps) {
     if (misses === 0) record('math:count', v === set.n, false, 'count-critters')
     if (v === set.n) {
       setSolved(true)
-      void playSfx('correct')
-      await sayAll([pick(PRAISE), `${WORDS[set.n]}!`])
-      await wait(400)
+      await cheer({ helped: misses > 0, words: () => say(`${WORDS[set.n]}!`) })
       if (index + 1 >= rounds) return onDone()
       setIndex(index + 1)
       setSet(makeSet())
@@ -176,7 +175,7 @@ export function FlashPeek({ onDone, onExit, rounds = 5 }: GameProps) {
         await say('Quick! How many dots?')
       },
       promptView: <Peek key={Math.random()} n={n} frame={frame} />,
-      afterCorrect: () => say(WORDS[n]),
+      teach: () => say(WORDS[n]),
     }
   }, [p])
   return <ChoiceGame game="flash-peek" title="Flash Peek" emoji="🎲" rounds={rounds} makeRound={makeRound} onDone={onDone} onExit={onExit} optionClass="options-numbers" />
@@ -214,7 +213,7 @@ export function MoreOrFewer({ onDone, onExit, rounds = 5 }: GameProps) {
       ],
       prompt: () => say(`Which plate has ${word}?`),
       promptView: <div className="speech-bubble">Which plate has <strong>{word}</strong>?</div>,
-      afterCorrect: () => say(`${WORDS[Math.max(a, b)]} is more than ${WORDS[Math.min(a, b)]}.`),
+      teach: () => say(`${WORDS[Math.max(a, b)]} is more than ${WORDS[Math.min(a, b)]}.`),
     }
   }, [p])
   return <ChoiceGame game="more-or-fewer" title="More or Fewer?" emoji="🍎" rounds={rounds} makeRound={makeRound} onDone={onDone} onExit={onExit} optionClass="options-plates" />
@@ -235,7 +234,7 @@ export function NumeralMatch({ onDone, onExit, rounds = 5 }: GameProps) {
       options: opts.map((v) => ({ id: String(v), label: `${v} ${emoji}`, view: <Plate n={v} emoji={emoji} /> })),
       prompt: () => say(`Find ${WORDS[n]}`),
       promptView: <span className="numeral numeral-big">{n}</span>,
-      afterCorrect: () => sayAll(Array.from({ length: n }, (_, i) => WORDS[i + 1]), 0),
+      teach: () => sayAll(Array.from({ length: n }, (_, i) => WORDS[i + 1]), 0),
     }
   }, [p])
   return <ChoiceGame game="numeral-match" title="Number Match" emoji="🔢" rounds={rounds} makeRound={makeRound} onDone={onDone} onExit={onExit} optionClass="options-plates" />
@@ -271,7 +270,7 @@ export function NumberBonds({ onDone, onExit, rounds = 5 }: GameProps) {
           <span className="numeral">{have} + ? = {total}</span>
         </div>
       ),
-      afterCorrect: () => say(`${WORDS[have]} and ${WORDS[need]} make ${WORDS[total]}`),
+      teach: () => say(`${WORDS[have]} and ${WORDS[need]} make ${WORDS[total]}`),
     }
   }, [p])
   return <ChoiceGame game="number-bonds" title="Block Builder" emoji="🧱" rounds={rounds} makeRound={makeRound} onDone={onDone} onExit={onExit} optionClass="options-numbers" />
