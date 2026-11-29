@@ -24,3 +24,4 @@ dist-ssr
 *.sln
 *.sw?
 tools/out
+__pycache__/
