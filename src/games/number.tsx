@@ -1,6 +1,7 @@
 // Number Town: counting, subitising, numerals, comparing, number bonds and patterns.
 
 import { useCallback, useEffect, useState } from 'react'
+import { Pic } from '../components/Pic'
 import { ChoiceGame, type ChoiceRound } from '../components/ChoiceGame'
 import { GameFrame } from '../components/GameFrame'
 import { Burst } from '../components/Burst'
@@ -92,7 +93,7 @@ export function CountCritters({ onDone, onExit, rounds = 4 }: GameProps) {
       <div className="meadow">
         {set.spots.map((s, i) => (
           <button key={i} className={`critter ${counted.includes(i) ? 'critter-counted' : ''}`} style={{ left: `${s.x}%`, top: `${s.y}%` }} onClick={() => tap(i)} aria-label={`Critter ${i + 1}`}>
-            {set.emoji}
+            <Pic e={set.emoji} />
             {counted.includes(i) && <span className="critter-num">{counted.indexOf(i) + 1}</span>}
           </button>
         ))}
@@ -187,7 +188,7 @@ function Plate({ n, emoji }: { n: number; emoji: string }) {
   return (
     <span className="plate">
       {Array.from({ length: n }, (_, i) => (
-        <span key={i} className="plate-item">{emoji}</span>
+        <span key={i} className="plate-item"><Pic e={emoji} /></span>
       ))}
     </span>
   )
@@ -278,7 +279,7 @@ export function NumberBonds({ onDone, onExit, rounds = 5 }: GameProps) {
 
 // ---------------------------------------------------------------------------
 // Pattern Train: what comes next?
-const PATTERN_SETS = [['🔴', '🔵', '🟡'], ['🍎', '🍌', '🍇'], ['🐶', '🐱', '🐭'], ['⭐', '🌙', '☀️'], ['🟩', '🟪', '🟧']]
+const PATTERN_SETS = [['🍎', '🍌', '🍇'], ['🐕', '🐈', '🐭'], ['⭐', '🌙', '☀️'], ['🚗', '🚌', '🚂'], ['🐟', '🐢', '🐸']]
 
 export function PatternTrain({ onDone, onExit, rounds = 5 }: GameProps) {
   const p = useChild()
@@ -295,13 +296,13 @@ export function PatternTrain({ onDone, onExit, rounds = 5 }: GameProps) {
     return {
       skill: 'math:pattern',
       answer,
-      options: opts.map((e) => ({ id: e, label: e, view: <span className="pic">{e}</span> })),
+      options: opts.map((e) => ({ id: e, label: e, view: <span className="pic"><Pic e={e} /></span> })),
       prompt: () => say('What comes next on the pattern train?'),
       promptView: (
         <div className="pattern-row">
           <span aria-hidden="true">🚂</span>
           {seq.map((e, i) => (
-            <span key={i} className="pattern-car">{e}</span>
+            <span key={i} className="pattern-car"><Pic e={e} /></span>
           ))}
           <span className="pattern-car pattern-gap">❓</span>
         </div>

@@ -2,6 +2,7 @@
 // coordination, dot-to-dot and free drawing.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { Pic, picUrl } from '../components/Pic'
 import { GameFrame } from '../components/GameFrame'
 import { Tracer } from '../components/Tracer'
 import { Burst } from '../components/Burst'
@@ -87,12 +88,12 @@ export function TraceGame({ kind, onDone, onExit, rounds = 3, focus }: TraceGame
     <GameFrame title={title} emoji={emoji} onExit={onExit} onReplay={() => void intro()} round={index} rounds={rounds} className={p.settings.leftHanded ? 'left-handed' : ''}>
       <div className="trace-stage">
         <div className="trace-side">
-          {kind === 'picture' && <span className="pic pic-big">{shape.emoji}</span>}
+          {kind === 'picture' && shape.emoji && <span className="pic pic-big"><Pic e={shape.emoji} label={shape.label} /></span>}
           {kind === 'letter' && <span className="grapheme grapheme-model">{shape.label}</span>}
           {kind === 'digit' && (
             <div className="count-row">
               {Array.from({ length: n }, (_, i) => (
-                <span key={i}>{COUNT_EMOJI[n % COUNT_EMOJI.length]}</span>
+                <span key={i}><Pic e={COUNT_EMOJI[n % COUNT_EMOJI.length]} /></span>
               ))}
             </div>
           )}
@@ -290,7 +291,7 @@ export function DotToDot({ onDone, onExit }: GameProps) {
               </g>
             )
           })}
-          {finished && <text x="50" y="58" textAnchor="middle" className="dots-emoji">{shape.emoji}</text>}
+          {finished && <image href={picUrl(shape.emoji)} x="38" y="38" width="24" height="24" />}
         </svg>
       </div>
     </GameFrame>
@@ -338,10 +339,18 @@ export function FreeDraw({ onExit }: GameProps) {
     if (!ctx) return
     const pt = pos(e)
     if (stamp) {
-      ctx.font = `${size * 5}px serif`
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      ctx.fillText(stamp, pt[0], pt[1])
+      const url = picUrl(stamp)
+      const s = size * 5
+      if (url) {
+        const img = new Image()
+        img.onload = () => ctx.drawImage(img, pt[0] - s / 2, pt[1] - s / 2, s, s)
+        img.src = url
+      } else {
+        ctx.font = `${s}px serif`
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(stamp, pt[0], pt[1])
+      }
       void playSfx('pop')
       return
     }
@@ -418,7 +427,7 @@ export function FreeDraw({ onExit }: GameProps) {
             ))}
             {STAMPS.map((s) => (
               <button key={s} className={`tool ${stamp === s ? 'tool-on' : ''}`} onClick={() => setStamp(stamp === s ? null : s)} aria-label={`Stamp ${s}`}>
-                {s}
+                <Pic e={s} />
               </button>
             ))}
             <button className="tool" onClick={clear} aria-label="Clear page">🧽</button>

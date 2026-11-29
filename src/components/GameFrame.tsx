@@ -1,3 +1,4 @@
+import { Pic } from './Pic'
 import type { ReactNode } from 'react'
 
 interface Props {
@@ -20,7 +21,7 @@ export function GameFrame({ title, emoji, onExit, onReplay, round, rounds, child
           🏠
         </button>
         <div className="game-title" aria-live="polite">
-          <span aria-hidden="true">{emoji}</span> {title}
+          <Pic e={emoji} /> {title}
         </div>
         {rounds ? (
           <div className="dots" aria-label={`Round ${Math.min((round ?? 0) + 1, rounds)} of ${rounds}`}>

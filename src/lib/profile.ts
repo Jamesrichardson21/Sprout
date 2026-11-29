@@ -21,6 +21,8 @@ export interface Settings {
   leftHanded: boolean
   reducedMotion: boolean
   sound: boolean
+  /** speech recognition: off, on-device only (default), or allow the browser's online service */
+  speech?: 'off' | 'device' | 'online'
 }
 
 export interface Profile {
@@ -77,6 +79,7 @@ export function defaultSettings(age: Age): Settings {
     leftHanded: false,
     reducedMotion: false,
     sound: true,
+    speech: 'device',
   }
 }
 

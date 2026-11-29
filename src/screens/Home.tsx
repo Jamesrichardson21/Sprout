@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Monster } from '../components/Monster'
+import { Pic } from '../components/Pic'
 import { GrownUpGate } from '../components/GrownUpGate'
 import { Burst } from '../components/Burst'
 import { useChild } from '../lib/store'
@@ -67,7 +68,7 @@ export function Home({ onWorld, onSession, onParent, onSwitch }: HomeProps) {
             }}
             aria-label={w.live ? w.title : `${w.title}, coming soon`}
           >
-            <span className="world-emoji">{w.emoji}</span>
+            <span className="world-emoji"><Pic e={w.emoji} /></span>
             <span className="world-title">{w.title}</span>
             {!w.live && <span className="soon">Soon</span>}
           </button>
@@ -76,7 +77,7 @@ export function Home({ onWorld, onSession, onParent, onSwitch }: HomeProps) {
 
       <div className="garden" aria-label={`My garden: ${flowers.length} sound flowers`}>
         <span className="garden-label">My garden</span>
-        {flowers.length === 0 ? <span className="garden-empty">🌱 Learn sounds to grow flowers</span> : flowers.map((st, i) => <span key={i}>{st === 'mastered' ? '🌻' : '🌷'}</span>)}
+        {flowers.length === 0 ? <span className="garden-empty"><Pic e="🌱" /> Learn sounds to grow flowers</span> : flowers.map((st, i) => <Pic key={i} e={st === 'mastered' ? '🌻' : '🌷'} />)}
       </div>
 
       {gate && (
@@ -106,7 +107,7 @@ export function WorldScreen({ world, onGame, onBack }: { world: WorldId; onGame:
           🏠
         </button>
         <h1 className="screen-title">
-          {w.emoji} {w.title}
+          <Pic e={w.emoji} /> {w.title}
         </h1>
         <div className="icon-btn-spacer" />
       </header>
@@ -121,7 +122,7 @@ export function WorldScreen({ world, onGame, onBack }: { world: WorldId; onGame:
             }}
             aria-label={g.title}
           >
-            <span className="tile-emoji">{g.emoji}</span>
+            <span className="tile-emoji"><Pic e={g.emoji} /></span>
             <span className="tile-title">{g.title}</span>
           </button>
         ))}

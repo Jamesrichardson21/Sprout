@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { VoiceStudio } from './Studio'
 import { Monster } from '../components/Monster'
 import { useStore } from '../lib/store'
 import { SOUNDS, MAX_SET, soundsInSet } from '../data/sounds'
@@ -18,20 +19,29 @@ const OTHER_SKILLS: { id: string; label: string; world: string }[] = [
   { id: 'tunein:rhyme', label: 'Hearing rhymes', world: 'Sound Garden' },
   { id: 'tunein:oralblend', label: 'Oral blending (robot talk)', world: 'Sound Garden' },
   { id: 'read:blend', label: 'Blending to read words', world: 'Sound Garden' },
+  { id: 'read:aloud', label: 'Reading words aloud', world: 'Sound Garden' },
+  { id: 'read:silly', label: 'Reading made-up words', world: 'Sound Garden' },
+  { id: 'listen:position', label: 'Where a sound is in a word', world: 'Sound Garden' },
+  { id: 'write:segment', label: 'Hearing each sound', world: 'Sound Garden' },
+  { id: 'write:spell', label: 'Spelling with letters', world: 'Sound Garden' },
   { id: 'math:count', label: 'Counting objects', world: 'Number Town' },
   { id: 'math:subitise', label: 'Seeing amounts without counting', world: 'Number Town' },
   { id: 'math:compare', label: 'More and fewer', world: 'Number Town' },
   { id: 'math:numeral', label: 'Matching numerals to amounts', world: 'Number Town' },
   { id: 'math:bonds', label: 'Number bonds', world: 'Number Town' },
   { id: 'math:pattern', label: 'Patterns', world: 'Number Town' },
+  { id: 'math:shape', label: 'Shapes', world: 'Number Town' },
+  { id: 'math:measure', label: 'Size and weight', world: 'Number Town' },
+  { id: 'math:numberline', label: 'Number line', world: 'Number Town' },
+  { id: 'math:directions', label: 'Directions', world: 'Number Town' },
   { id: 'motor:fireflies', label: 'Hand-eye coordination', world: 'Mark Makers' },
   { id: 'motor:dots', label: 'Dot-to-dot control', world: 'Mark Makers' },
   { id: 'feel:faces', label: 'Naming feelings', world: 'Feelings Forest' },
 ]
 
-type Tab = 'progress' | 'focus' | 'settings' | 'children'
+type Tab = 'progress' | 'focus' | 'voice' | 'settings' | 'children'
 
-const TAB_LABEL: Record<Tab, string> = { progress: 'Progress', focus: 'Focus areas', settings: 'Settings', children: 'Children' }
+const TAB_LABEL: Record<Tab, string> = { progress: 'Progress', focus: 'Focus areas', voice: 'My voice', settings: 'Settings', children: 'Children' }
 
 export function ParentArea({ onExit, onAddChild, onPractice }: { onExit: () => void; onAddChild: () => void; onPractice: (childId: string, items: string[]) => void }) {
   const { data, profile } = useStore()
@@ -45,7 +55,7 @@ export function ParentArea({ onExit, onAddChild, onPractice }: { onExit: () => v
       <header className="parent-bar">
         <h1>Grown-ups</h1>
         <nav className="tabs" role="tablist">
-          {(['progress', 'focus', 'settings', 'children'] as Tab[]).map((t) => (
+          {(['progress', 'focus', 'voice', 'settings', 'children'] as Tab[]).map((t) => (
             <button key={t} role="tab" aria-selected={tab === t} className={`tab ${tab === t ? 'tab-on' : ''}`} onClick={() => setTab(t)}>
               {TAB_LABEL[t]}
               {t === 'focus' && flagged > 0 && <span className="badge">{flagged}</span>}
@@ -56,7 +66,7 @@ export function ParentArea({ onExit, onAddChild, onPractice }: { onExit: () => v
           Done
         </button>
       </header>
-      {data.profiles.length > 1 && tab !== 'children' && (
+      {data.profiles.length > 1 && tab !== 'children' && tab !== 'voice' && (
         <div className="child-switch">
           {data.profiles.map((p) => (
             <button key={p.id} className={`chip ${p.id === child?.id ? 'chip-on' : ''}`} onClick={() => setChildId(p.id)}>
@@ -68,6 +78,7 @@ export function ParentArea({ onExit, onAddChild, onPractice }: { onExit: () => v
       <div className="parent-body">
         {tab === 'progress' && child && <Progress p={child} flagged={flagged} onFocus={() => setTab('focus')} />}
         {tab === 'focus' && child && <FocusAreas p={child} onPractice={(items) => onPractice(child.id, items)} />}
+        {tab === 'voice' && <VoiceStudio />}
         {tab === 'settings' && child && <SettingsPanel p={child} />}
         {tab === 'children' && <Children onAddChild={onAddChild} />}
       </div>
@@ -272,6 +283,21 @@ function SettingsPanel({ p }: { p: Profile }) {
           <option value="en-US">US English (device voice only)</option>
         </select>
       </label>
+      <label className="field">
+        <span>Speech checking (Say it games)</span>
+        <select value={s.speech ?? 'device'} onChange={(e) => set('speech', e.target.value as Settings['speech'])}>
+          <option value="device">On this device only (private)</option>
+          <option value="online">Allow the browser's online service</option>
+          <option value="off">Off: a grown-up listens and taps</option>
+        </select>
+      </label>
+      <p className="small">
+        {s.speech === 'online'
+          ? "Your child's voice may be sent to the browser maker (for example Google or Apple) to be turned into text. Nothing is kept by Sprout."
+          : s.speech === 'off'
+            ? 'Say it games record and play back your child, and you tap 👍 or 🔁.'
+            : "Words are checked on the device when the browser can. If it can't, a grown-up listens and taps 👍 or 🔁. Nothing leaves the device."}
+      </p>
       <label className="toggle">
         <input type="checkbox" checked={s.sound} onChange={(e) => set('sound', e.target.checked)} /> Voice and sounds on
       </label>

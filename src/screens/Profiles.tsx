@@ -1,3 +1,4 @@
+import { Pic } from '../components/Pic'
 import { useState } from 'react'
 import { Monster } from '../components/Monster'
 import { GrownUpGate } from '../components/GrownUpGate'
@@ -19,7 +20,7 @@ export function ProfilePicker({ onPicked, onCreate }: { onPicked: () => void; on
   if (data.profiles.length === 0) {
     return (
       <div className="screen welcome">
-        <h1 className="logo">🌱 Sprout</h1>
+        <h1 className="logo"><Pic e="🌱" /> Sprout</h1>
         <p className="lead">Phonics, numbers and mark making for ages 3 to 5.</p>
         <p className="small">For grown-ups: set up a profile for your child to begin. Everything stays on this device.</p>
         <div className="row-btns">

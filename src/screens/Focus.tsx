@@ -1,6 +1,7 @@
 // Grown-ups: Focus areas. What is going well, what needs more practice, and
 // one-tap ways to help (practise now, add to Today's Path, ideas for home).
 
+import { Pic } from '../components/Pic'
 import { useMemo } from 'react'
 import { useStore } from '../lib/store'
 import { analyse, MIN_EVIDENCE, STRUGGLE_BELOW, type SkillStat } from '../lib/insights'
@@ -186,7 +187,7 @@ export function FocusAreas({ p, onPractice }: { p: Profile; onPractice: (items: 
           <div className="chips">
             {ins.strengths.map((st) => (
               <span key={st.id} className={`strength ${st.state === 'mastered' ? 'strength-top' : ''}`}>
-                {st.state === 'mastered' ? '🌻' : '🌷'} {st.info.label}
+                <Pic e={st.state === 'mastered' ? '🌻' : '🌷'} /> {st.info.label}
               </span>
             ))}
           </div>

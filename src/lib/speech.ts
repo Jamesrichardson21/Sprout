@@ -9,6 +9,7 @@
 
 import { SOUND_BY_ID } from '../data/sounds'
 import { norm } from '../audio/norm'
+import { allRecordings } from './voice'
 
 export type Accent = 'en-GB' | 'en-US'
 
@@ -38,7 +39,7 @@ async function loadPack(name: string): Promise<Pack | null> {
 let ready: Promise<void> | null = null
 export function loadAudio(): Promise<void> {
   if (!ready) {
-    ready = Promise.all([loadPack('voice'), loadPack('sfx')]).then(([v, s]) => {
+    ready = Promise.all([loadPack('voice'), loadPack('sfx'), refreshMyVoice().catch(() => undefined)]).then(([v, s]) => {
       voicePack = v
       sfxPack = s
     })
@@ -46,7 +47,42 @@ export function loadAudio(): Promise<void> {
   return ready
 }
 
+// The grown-up's own recordings ("My voice"), which replace built-in clips.
+const custom = new Map<string, string>()
+let useCustom = readUseCustom()
+
+function readUseCustom(): boolean {
+  try {
+    return localStorage.getItem('sprout:useMyVoice') !== 'false'
+  } catch {
+    return true
+  }
+}
+
+export function setUseMyVoice(on: boolean): void {
+  useCustom = on
+  try {
+    localStorage.setItem('sprout:useMyVoice', String(on))
+  } catch {
+    /* ignore */
+  }
+}
+
+export function usingMyVoice(): boolean {
+  return useCustom
+}
+
+/** Reload recordings from the device (call after recording or deleting). */
+export async function refreshMyVoice(): Promise<Set<string>> {
+  for (const url of custom.values()) URL.revokeObjectURL(url)
+  custom.clear()
+  if (typeof URL.createObjectURL !== 'function') return new Set()
+  for (const [key, blob] of await allRecordings()) custom.set(key, URL.createObjectURL(blob))
+  return new Set(custom.keys())
+}
+
 function clipUrl(pack: Pack | null, key: string): string | undefined {
+  if (pack === voicePack && useCustom && custom.has(key)) return custom.get(key)
   if (!pack) return undefined
   const id = `${pack === sfxPack ? 's' : 'v'}:${key}`
   const cached = urls.get(id)
@@ -60,6 +96,37 @@ function clipUrl(pack: Pack | null, key: string): string | undefined {
 
 export function hasClip(text: string): boolean {
   return !!voicePack?.index[norm(text)]
+}
+
+/** Play a clip by key, preferring the grown-up's recording; returns false if there is none. */
+export async function playClipKey(key: string): Promise<boolean> {
+  stop()
+  const my = token
+  await Promise.race([loadAudio(), wait(2500)])
+  const url = clipUrl(voicePack, key)
+  return url ? playUrl(url, my) : false
+}
+
+/** Play the built-in clip only (ignores the grown-up's recordings). */
+export async function playBuiltIn(key: string): Promise<boolean> {
+  stop()
+  const my = token
+  await Promise.race([loadAudio(), wait(2500)])
+  const entry = voicePack?.index[key]
+  if (!voicePack || !entry) return false
+  const url = URL.createObjectURL(new Blob([voicePack.data.slice(entry[0], entry[0] + entry[1])], { type: 'audio/mpeg' }))
+  const ok = await playUrl(url, my)
+  URL.revokeObjectURL(url)
+  return ok
+}
+
+/** Play any audio blob (e.g. the child's own recording). */
+export async function playBlob(blob: Blob): Promise<void> {
+  stop()
+  const my = token
+  const url = URL.createObjectURL(blob)
+  await playUrl(url, my)
+  URL.revokeObjectURL(url)
 }
 
 // ---------------------------------------------------------------------------
@@ -267,6 +334,17 @@ export async function playSound(soundId: string): Promise<void> {
   const url = clipUrl(voicePack, `phoneme:${soundId}`)
   if (url && (await playUrl(url, my))) return
   await speakDevice(card.tts, card.stretchy ? 0.6 : 0.8, my)
+}
+
+/** Play a recording by its exact key (e.g. "alien mip"); falls back to `fallback`. */
+export async function playKey(key: string, fallback?: () => Promise<void>): Promise<void> {
+  if (muted) return
+  stop()
+  const my = token
+  await Promise.race([loadAudio(), wait(2500)])
+  const url = clipUrl(voicePack, key)
+  if (url && (await playUrl(url, my))) return
+  if (fallback && my === token) await fallback()
 }
 
 /** Say the sounds in a word one by one ("robot talk"). */

@@ -48,6 +48,60 @@ const FIXED: Record<string, Omit<SkillInfo, 'id'>> = {
     practice: () => [game('robot-talk', 3), game('sound-train', 4)],
     tip: 'Write a three-letter word. Point to each letter and say its sound, then sweep your finger under it and say the sounds faster until the word pops out.',
   },
+  'read:silly': {
+    label: 'Reading made-up words (sounding out, not guessing)',
+    area: 'Reading',
+    practice: () => [game('stretch-say', 1), game('silly-or-real', 5)],
+    tip: 'Make up silly names for toys from sounds they know, like "Mip" or "Zog", and read them together. It shows they are really blending, not guessing from pictures.',
+  },
+  'read:aloud': {
+    label: 'Reading words out loud',
+    area: 'Reading',
+    practice: () => [game('stretch-say', 1), game('read-aloud', 4)],
+    tip: 'Write a word on a sticky note and hide it. When they find it, they read it to you. Help by saying the sounds slowly, then faster.',
+  },
+  'write:segment': {
+    label: 'Hearing each sound in a word',
+    area: 'Writing and drawing',
+    practice: () => [game('robot-talk', 3), game('sound-buttons', 4)],
+    tip: 'Say a word and tap one finger for each sound: c-a-t is three taps. Then try it with magnetic letters.',
+  },
+  'write:spell': {
+    label: 'Spelling words with letters',
+    area: 'Writing and drawing',
+    practice: () => [game('sound-buttons', 3), game('word-builder', 4)],
+    tip: 'Build words with magnetic letters on the fridge. Say the word, stretch it out, and find a letter for each sound.',
+  },
+  'listen:position': {
+    label: 'Hearing where a sound is in a word',
+    area: 'Listening',
+    practice: () => [game('where-sound', 5)],
+    tip: 'Play I Spy, then switch to the end sound: "I spy something that ends with t... a cat!"',
+  },
+  'math:shape': {
+    label: 'Naming shapes',
+    area: 'Maths',
+    practice: () => [game('shape-detective', 5)],
+    tip: 'Go on a shape hunt at home: a round plate, a rectangle door, a triangle sandwich. Count the corners and sides together.',
+  },
+  'math:measure': {
+    label: 'Comparing size and weight',
+    area: 'Maths',
+    practice: () => [game('size-line-up', 4)],
+    tip: 'Line up shoes from smallest to biggest. Hold two things, one in each hand, and talk about which is heavier.',
+  },
+  'math:numberline': {
+    label: 'Number order (one more, one less)',
+    area: 'Maths',
+    practice: () => [game('number-line', 5)],
+    tip: 'Count the stairs as you climb. Stop and ask: "We are on 4. What is one more?" Then count back down.',
+  },
+  'math:directions': {
+    label: 'Directions and position',
+    area: 'Maths',
+    practice: () => [game('bus-directions', 3)],
+    tip: 'Give directions on a walk or in the garden: "Two steps forward, turn left." Then let them give you directions.',
+  },
   'math:count': {
     label: 'Counting objects',
     area: 'Maths',
@@ -120,6 +174,17 @@ export function skillInfo(id: string): SkillInfo | undefined {
           ? [game('sound-to-picture', 4, s.id)]
           : [game('sound-to-picture', 3, s.id), game('sound-to-letter', 3, s.id)],
       tip: `Play I Spy with this sound: "I spy something with ${s.grapheme} in it, like ${s.keyword}." Do the action together: ${s.action}`,
+    }
+  }
+
+  if (id.startsWith('tricky:')) {
+    const word = id.slice(7)
+    return {
+      id,
+      label: `The tricky word “${word}”`,
+      area: 'Reading',
+      practice: () => [game('tricky-tower', 5)],
+      tip: `Write “${word}” on a card. Point out the tricky part, then play snap or hide-and-seek with it around the house.`,
     }
   }
 

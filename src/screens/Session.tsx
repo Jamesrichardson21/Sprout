@@ -1,6 +1,7 @@
 // Today's Path: the daily session shape from the spec.
 // Hello -> warm-up -> learn -> play -> move -> goodbye, ending on purpose.
 
+import { Pic } from '../components/Pic'
 import { useEffect, useMemo, useState } from 'react'
 import { Monster } from '../components/Monster'
 import { useChild, useStore } from '../lib/store'
@@ -135,7 +136,7 @@ function Hello({ onNext, practice }: { onNext: () => void; practice?: boolean })
       <h1 className="screen-title">Hello, {p.name}!</h1>
       {sound && (
         <p className="lead">
-          Today's sound: <span className="grapheme">{sound.grapheme}</span> {sound.emoji}
+          Today's sound: <span className="grapheme">{sound.grapheme}</span> <Pic e={sound.emoji} label={sound.keyword} />
         </p>
       )}
       <button className="big-btn" onClick={onNext} aria-label="Start">

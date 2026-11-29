@@ -1,8 +1,9 @@
 // Content integrity: catches broken curriculum data before it reaches a child.
 import { describe, expect, it } from 'vitest'
 import { SOUNDS, SOUND_BY_ID, MAX_SET } from './sounds'
-import { PICTURES, picturesWithSound } from './pictures'
-import { BLEND_WORDS } from './words'
+import { PICTURES, RHYME_FAMILIES, SAFARI, picturesWithSound } from './pictures'
+import { ALIEN_WORDS, BLEND_WORDS } from './words'
+import clipart from '../../tools/clipart-map.json'
 import { ALL_SHAPES, DIGITS, LETTERS, PICTURE_SHAPES } from './tracing'
 
 describe('curriculum content', () => {
@@ -44,5 +45,20 @@ describe('curriculum content', () => {
           expect(y, shape.id).toBeLessThanOrEqual(100)
         }
       }
+  })
+
+  it('has a cartoon picture (not an emoji) for every picture children are shown', () => {
+    const drawn = new Set(Object.keys(clipart))
+    const strip = (e: string) => e.replace(/\uFE0F/g, '')
+    const has = (e: string) => drawn.has(e) || drawn.has(strip(e)) || [...drawn].some((d) => strip(d) === strip(e))
+    const shown = [
+      ...SOUNDS.map((s) => [s.keyword, s.emoji]),
+      ...PICTURES.map((p) => [p.word, p.emoji]),
+      ...BLEND_WORDS.map((w) => [w.word, w.emoji]),
+      ...SAFARI.map((s) => [s.thing, s.emoji]),
+      ...RHYME_FAMILIES.flat().map((c) => [c.word, c.emoji]),
+    ]
+    for (const [word, e] of shown) expect(has(e), `${word} ${e}`).toBe(true)
+    expect(ALIEN_WORDS.every((w) => has(w.emoji))).toBe(true)
   })
 })

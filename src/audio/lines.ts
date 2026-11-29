@@ -4,7 +4,8 @@
 // Anything missed still plays: the player falls back to word-by-word clips,
 // then to the device voice.
 
-import { SOUNDS } from '../data/sounds'
+import { SOUNDS, TRICKY_WORDS } from '../data/sounds'
+import { SHAPE_FACTS } from '../data/shapes'
 import { PICTURES, RHYME_FAMILIES, SAFARI, spokenNoise } from '../data/pictures'
 import { BLEND_WORDS } from '../data/words'
 import { ALL_SHAPES } from '../data/tracing'
@@ -59,5 +60,18 @@ export function dataLines(): string[] {
     if (s.kind === 'picture') add(`You drew a ${s.label}!`)
   }
   for (const l of DOT_SHAPE_LABELS) add(`It's a ${l}!`)
+  // Tricky Word Tower
+  for (const w of Object.values(TRICKY_WORDS).flat()) add(w, `Find the word ${w}.`)
+  // Shape Detective
+  for (const s of SHAPE_FACTS) {
+    add(`Tap the ${s.name}.`, `It's a ${s.name}!`)
+    if (s.property) add(`Which shape ${s.property}?`)
+  }
+  // Number Line Hop
+  for (let n = 0; n <= 20; n++) {
+    const w = NUMBER_WORDS[n]
+    add(`Bunny is on ${w}.`, `What comes after ${w}?`, `What is one more than ${w}?`, `What comes before ${w}?`, `What is one less than ${w}?`)
+  }
+  for (let k = 1; k <= 5; k++) add(`Hop ${NUMBER_WORDS[k]} more. Where will bunny land?`)
   return out
 }

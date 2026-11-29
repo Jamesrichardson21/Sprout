@@ -1,6 +1,7 @@
 // Wiggle Room (movement breaks) and Feelings Forest (naming feelings, calming down).
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Pic } from '../components/Pic'
 import { ChoiceGame, type ChoiceRound } from '../components/ChoiceGame'
 import { GameFrame } from '../components/GameFrame'
 import { useChild } from '../lib/store'
@@ -8,6 +9,7 @@ import { optionCount } from '../lib/learner'
 import { pick, sample, shuffle } from '../lib/random'
 import { playSfx, say, sayAll, wait } from '../lib/speech'
 import type { GameProps } from './types'
+import { Face, type Feeling } from '../components/Face'
 
 // ---------------------------------------------------------------------------
 // Wiggle Break: copy the moves, away from the screen.
@@ -16,11 +18,11 @@ const MOVES = [
   { emoji: '🌳', text: 'Stretch up tall like a tree.', count: 0 },
   { emoji: '🐘', text: 'Stomp like an elephant!', count: 6 },
   { emoji: '🐦', text: 'Flap your wings like a bird!', count: 6 },
-  { emoji: '🦩', text: 'Stand on one leg like a flamingo.', count: 0 },
+  { emoji: '🐦', text: 'Stand on one leg like a bird.', count: 0 },
   { emoji: '🐻', text: 'Walk like a bear!', count: 5 },
-  { emoji: '🗿', text: 'Freeze like a statue!', count: 0 },
+  { emoji: '⭐', text: 'Do a big star jump!', count: 5 },
   { emoji: '🐰', text: 'Hop like a bunny!', count: 5 },
-  { emoji: '🌀', text: 'Spin round slowly, then stop.', count: 0 },
+  { emoji: '🔝', text: 'Spin round like a spinning top, then stop.', count: 0 },
 ]
 const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six']
 
@@ -62,7 +64,7 @@ export function WiggleBreak({ onDone, onExit, rounds = 4 }: GameProps) {
   return (
     <GameFrame title="Wiggle Time" emoji="💃" onExit={onExit} round={i} rounds={moves.length}>
       <div className="wiggle">
-        <span className="wiggle-emoji" aria-hidden="true">{m.emoji}</span>
+        <span className="wiggle-emoji" aria-hidden="true"><Pic e={m.emoji} /></span>
         <p className="wiggle-text">{m.text}</p>
       </div>
     </GameFrame>
@@ -93,7 +95,7 @@ export function FeelingsFaces({ onDone, onExit, rounds = 5 }: GameProps) {
     return {
       skill: 'feel:faces',
       answer: target.id,
-      options: shuffle([target, ...others]).map((f) => ({ id: f.id, label: f.id, view: <span className="pic">{f.emoji}</span> })),
+      options: shuffle([target, ...others]).map((f) => ({ id: f.id, label: f.id, view: <span className="pic face"><Face feeling={f.id as Feeling} /></span> })),
       prompt: () => (useStory ? sayAll([target.story, 'How might you feel?']) : say(`Which face is ${target.id}?`)),
       promptView: <div className="speech-bubble">{useStory ? target.story : `Which face is ${target.id}?`}</div>,
       afterCorrect: () => say(`That face looks ${target.id}. It's OK to feel ${target.id}.`),

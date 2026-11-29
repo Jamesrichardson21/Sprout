@@ -5,6 +5,9 @@ import { OddOneOut, PictureToSound, RhymePairs, RobotTalk, SoundDeck, SoundSafar
 import { CountCritters, FlashPeek, MoreOrFewer, NumberBonds, NumeralMatch, PatternTrain } from './number'
 import { DotToDot, Fireflies, FreeDraw, TraceGame } from './mark'
 import { BubbleBreathing, FeelingsFaces, WiggleBreak } from './wellbeing'
+import { PictureCards, SillyOrReal, SoundButtons, StretchSay, TrickyTower, WhereSound, WordBuilder } from './phonics'
+import { ReadAloud, SaySound } from './sayit'
+import { BusDirections, NumberLineHop, ShapeDetective, SizeLineUp } from './space'
 import { unlockedWords } from '../lib/curriculum'
 
 export type WorldId = 'sound' | 'number' | 'mark' | 'wiggle' | 'feelings' | 'story' | 'wonder' | 'make'
@@ -40,6 +43,7 @@ export interface GameDef {
 
 const any = () => true
 const lettersOn = (p: Profile) => p.phonicsStage >= 1
+const canRead = (p: Profile) => lettersOn(p) && unlockedWords(p).length >= 3
 
 const trace = (kind: 'pattern' | 'letter' | 'digit' | 'picture') => (props: GameProps) => <TraceGame kind={kind} {...props} />
 
@@ -52,7 +56,16 @@ export const GAMES: GameDef[] = [
   { id: 'sound-deck', world: 'sound', title: 'My Sound Deck', emoji: '🃏', component: SoundDeck, available: lettersOn },
   { id: 'sound-to-letter', world: 'sound', title: 'Sound to Letter', emoji: '🔤', component: SoundToLetter, available: lettersOn },
   { id: 'picture-to-sound', world: 'sound', title: 'Picture to Sound', emoji: '🖼️', component: PictureToSound, available: lettersOn },
-  { id: 'sound-train', world: 'sound', title: 'Sound Train', emoji: '🚂', component: SoundTrain, available: (p) => lettersOn(p) && unlockedWords(p).length >= 3 },
+  { id: 'sound-train', world: 'sound', title: 'Sound Train', emoji: '🚂', component: SoundTrain, available: canRead },
+  { id: 'picture-cards', world: 'sound', title: 'Picture Cards', emoji: '🪑', component: PictureCards, available: lettersOn },
+  { id: 'where-sound', world: 'sound', title: "Where's the Sound?", emoji: '🔎', component: WhereSound, available: (p) => p.age >= 4 },
+  { id: 'say-sound', world: 'sound', title: 'Say the Sound', emoji: '🎤', component: SaySound, available: lettersOn },
+  { id: 'stretch-say', world: 'sound', title: 'Stretch and Say', emoji: '🐢', component: StretchSay, available: canRead },
+  { id: 'sound-buttons', world: 'sound', title: 'Sound Buttons', emoji: '🔘', component: SoundButtons, available: canRead },
+  { id: 'word-builder', world: 'sound', title: 'Word Builder', emoji: '🧲', component: WordBuilder, available: (p) => canRead(p) && p.age >= 4 },
+  { id: 'read-aloud', world: 'sound', title: 'Read it Aloud', emoji: '📖', component: ReadAloud, available: canRead },
+  { id: 'silly-or-real', world: 'sound', title: 'Silly or Real?', emoji: '👽', component: SillyOrReal, available: (p) => canRead(p) && p.age >= 4 },
+  { id: 'tricky-tower', world: 'sound', title: 'Tricky Word Tower', emoji: '🏰', component: TrickyTower, available: (p) => p.phonicsStage >= 2 },
 
   { id: 'count-critters', world: 'number', title: 'Count the Critters', emoji: '🐞', component: CountCritters, available: any },
   { id: 'flash-peek', world: 'number', title: 'Flash Peek', emoji: '🎲', component: FlashPeek, available: any },
@@ -60,6 +73,10 @@ export const GAMES: GameDef[] = [
   { id: 'numeral-match', world: 'number', title: 'Number Match', emoji: '🔢', component: NumeralMatch, available: any },
   { id: 'pattern-train', world: 'number', title: 'Pattern Train', emoji: '🚃', component: PatternTrain, available: any },
   { id: 'number-bonds', world: 'number', title: 'Block Builder', emoji: '🧱', component: NumberBonds, available: (p) => p.age >= 4 },
+  { id: 'shape-detective', world: 'number', title: 'Shape Detective', emoji: '🔷', component: ShapeDetective, available: any },
+  { id: 'size-line-up', world: 'number', title: 'Size Line-Up', emoji: '📏', component: SizeLineUp, available: any },
+  { id: 'number-line', world: 'number', title: 'Number Line Hop', emoji: '🐸', component: NumberLineHop, available: (p) => p.age >= 4 },
+  { id: 'bus-directions', world: 'number', title: 'Bus Driver', emoji: '🚌', component: BusDirections, available: (p) => p.age >= 4 },
 
   { id: 'fireflies', world: 'mark', title: 'Catch the Fireflies', emoji: '✨', component: Fireflies, available: any },
   { id: 'trace-pattern', world: 'mark', title: 'Pattern Paths', emoji: '〰️', component: trace('pattern'), available: any },

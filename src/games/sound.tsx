@@ -1,6 +1,7 @@
 // Sound Garden: listening, sound cards, sound <-> picture <-> letter matching and blending.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Pic } from '../components/Pic'
 import { ChoiceGame, type ChoiceRound } from '../components/ChoiceGame'
 import { GameFrame } from '../components/GameFrame'
 import { Burst } from '../components/Burst'
@@ -16,7 +17,7 @@ import type { Profile } from '../lib/profile'
 import type { GameProps } from './types'
 import { spokenAction } from '../audio/lines'
 
-const Emoji = ({ e, big }: { e: string; big?: boolean }) => <span className={big ? 'pic pic-big' : 'pic'}>{e}</span>
+const Emoji = ({ e, big }: { e: string; big?: boolean }) => <span className={big ? 'pic pic-big' : 'pic'}><Pic e={e} /></span>
 
 /** Stage 0 "listening" sounds: long, easy-to-hear sounds for alliteration games. */
 const TUNE_IN_SOUNDS = ['s', 'm', 'n', 'f', 'sh', 'b', 'p', 'd']
@@ -396,7 +397,7 @@ export function RhymePairs({ onDone, onExit }: GameProps) {
           const shown = open.includes(c.key) || matched.includes(c.key)
           return (
             <button key={c.key} className={`mem-card ${shown ? 'mem-open' : ''} ${matched.includes(c.key) ? 'mem-done' : ''}`} onClick={() => void flip(c)} aria-label={shown ? c.word : 'Hidden card'}>
-              {shown ? <Emoji e={c.emoji} /> : <span className="mem-back">🌱</span>}
+              {shown ? <Emoji e={c.emoji} /> : <span className="mem-back"><Pic e="🌱" /></span>}
             </button>
           )
         })}
@@ -439,19 +440,19 @@ export function SoundCardView({ sound, onNext, auto = true }: { sound: SoundCard
           {sound.grapheme}
         </button>
         <button className="sc-picture" onClick={() => void present()} aria-label={sound.keyword}>
-          {sound.emoji}
+          <Pic e={sound.emoji} label={sound.keyword} />
         </button>
       </div>
       <p className="sc-action">{sound.action}</p>
       <div className="sc-examples">
         {examples.map((x) => (
           <button key={x.word} className="sc-example" onClick={() => void say(x.word)} aria-label={x.word}>
-            {x.emoji}
+            <Pic e={x.emoji} label={x.word} />
           </button>
         ))}
       </div>
       <div className="sc-state">
-        {STATE_FLOWER[state]} {STATE_LABEL[state]}
+        <Pic e={STATE_FLOWER[state]} /> {STATE_LABEL[state]}
       </div>
       {onNext && (
         <button className="big-btn" onClick={onNext}>
@@ -477,7 +478,7 @@ export function SoundDeck({ onExit }: GameProps) {
       {open ? (
         <SoundCardView sound={open} onNext={() => setOpenId(null)} />
       ) : cards.length === 0 ? (
-        <p className="empty-note">🌱 Your sound cards will grow here.</p>
+        <p className="empty-note"><Pic e="🌱" /> Your sound cards will grow here.</p>
       ) : (
         <div className="deck">
           {cards.map((s) => {
@@ -485,7 +486,7 @@ export function SoundDeck({ onExit }: GameProps) {
             return (
               <button key={s.id} className={`deck-card deck-${st}`} onClick={() => setOpenId(s.id)} aria-label={`${s.grapheme}, ${STATE_LABEL[st]}`}>
                 <span className="deck-grapheme">{s.grapheme}</span>
-                <span className="deck-flower">{STATE_FLOWER[st]}</span>
+                <span className="deck-flower"><Pic e={STATE_FLOWER[st]} /></span>
               </button>
             )
           })}

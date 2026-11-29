@@ -13,7 +13,12 @@ silent switch and works in Android WebViews that lack speech synthesis).
 Requires: the Piper TTS binary and a voice model (see README "Audio"), ffmpeg
 with libmp3lame, and the onnxruntime + numpy Python packages.
 
-usage: python3 tools/render-audio.py --piper DIR --voice MODEL.onnx
+usage: python3 tools/render-audio.py --piper DIR --voice MODEL.onnx [--recordings DIR]
+
+--recordings DIR uses your own recordings in place of the built-in voice.
+Name each file after the clip (see docs/recording-script.csv), in any format
+ffmpeg reads: sound-sh.m4a, cat.wav, well-done.mp3 ... Files with no matching
+clip are listed so typos are easy to spot.
 """
 
 import argparse
@@ -134,6 +139,7 @@ def main():
     ap.add_argument("--piper", required=True, help="folder containing the piper binary")
     ap.add_argument("--voice", required=True, help="path to the .onnx voice model")
     ap.add_argument("--length", type=float, default=1.12, help="speaking slowness (1 = normal)")
+    ap.add_argument("--recordings", help="folder of your own recordings, named as in docs/recording-script.csv")
     args = ap.parse_args()
 
     spec = json.load(open(ROOT / "tools" / "out" / "lines.json"))
@@ -173,9 +179,29 @@ def main():
         # Hold stretchy consonants (sss, mmm) by slowing them without changing pitch.
         to_mp3(wav, dst, extra_filter="atempo=0.6" if ph.get("stretchy") else "")
         entries[ph["key"]] = dst
+
+    # 3. The grown-up's own recordings replace any clip with the same file name.
+    if args.recordings:
+        script = json.load(open(OUT / "script.json"))
+        by_file = {s["file"]: s["key"] for s in script}
+        used, unknown = 0, []
+        for f in sorted(Path(args.recordings).iterdir()):
+            if f.name.startswith(".") or not f.is_file():
+                continue
+            key = by_file.get(f.stem.lower())
+            if not key:
+                unknown.append(f.name)
+                continue
+            dst = tmp / f"my-{f.stem}.mp3"
+            to_mp3(f, dst)
+            entries[key] = dst
+            used += 1
+        print(f"your recordings: {used} used")
+        if unknown:
+            print("  no clip with these names (check docs/recording-script.csv):", ", ".join(unknown))
     pack(entries, "voice")
 
-    # 3. Interface sound effects (CC0, from uisfx).
+    # 4. Interface sound effects (CC0, from uisfx).
     pack(render_sfx(tmp), "sfx")
 
 

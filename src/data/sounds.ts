@@ -52,7 +52,7 @@ export const SOUNDS: SoundCard[] = [
   c('p', 1, 'puh', 'pig', '🐖', 'Puff out a candle: p, p, p!'),
   // Set 2
   c('i', 2, 'ih', 'insect', '🐞', 'Wiggle your fingers like an insect: i, i, i!'),
-  c('n', 2, 'nnn', 'nest', '🪺', 'Make a nest with your hands: nnn!', { stretchy: true }),
+  c('n', 2, 'nnn', 'net', '🥅', 'Throw a net: nnn!', { stretchy: true }),
   c('m', 2, 'mmm', 'moon', '🌙', 'Rub your tummy: mmm!', { stretchy: true }),
   c('d', 2, 'duh', 'dog', '🐕', 'Bang a drum: d, d, d!'),
   // Set 3
@@ -70,23 +70,23 @@ export const SOUNDS: SoundCard[] = [
   c('b', 5, 'buh', 'ball', '⚽', 'Bounce a ball: b, b, b!'),
   c('f', 5, 'fff', 'fish', '🐟', 'Swim like a fish: fff!', { stretchy: true }),
   c('ff', 5, 'fff', 'cliff', '🏔️', 'Two fish swim together: fff!', { position: 'end', stretchy: true }),
-  c('l', 5, 'lll', 'lion', '🦁', 'Lick a lolly: lll!', { stretchy: true }),
+  c('l', 5, 'lll', 'lemon', '🍋', 'Lick a lolly: lll!', { stretchy: true }),
   c('ll', 5, 'lll', 'ball', '⚽', 'Two lollies: lll!', { position: 'end', stretchy: true }),
   c('ss', 5, 'sss', 'dress', '👗', 'Two snakes hiss: sss!', { position: 'end', stretchy: true }),
   // Set 6
-  c('j', 6, 'juh', 'jellyfish', '🪼', 'Wobble like a jelly: j, j, j!'),
-  c('v', 6, 'vvv', 'van', '🚐', 'Drive a van: vvv!', { stretchy: true }),
+  c('j', 6, 'juh', 'juice', '🧃', 'Sip some juice: j, j, j!'),
+  c('v', 6, 'vvv', 'violin', '🎻', 'Play a violin: vvv!', { stretchy: true }),
   c('w', 6, 'wuh', 'web', '🕸️', 'Blow the wind: w, w, w!'),
   c('x', 6, 'ks', 'box', '📦', 'Make a cross with your arms: ks!', { position: 'end' }),
   // Set 7
-  c('y', 7, 'yuh', 'yo-yo', '🪀', 'Play with a yo-yo: y, y, y!'),
+  c('y', 7, 'yuh', 'yacht', '🛥️', 'Wave from a yacht: y, y, y!'),
   c('z', 7, 'zzz', 'zebra', '🦓', 'Buzz like a bee: zzz!', { stretchy: true }),
   c('zz', 7, 'zzz', 'buzz', '🐝', 'Two bees buzz: zzz!', { position: 'end', stretchy: true }),
   c('qu', 7, 'kwuh', 'queen', '👸', 'Put on a crown: qu, qu!'),
   // Set 8
   c('ch', 8, 'ch', 'cheese', '🧀', 'Be a train: ch, ch, ch!'),
   c('sh', 8, 'shh', 'sheep', '🐑', 'Finger on lips: shh!', { stretchy: true }),
-  c('th', 8, 'th', 'thumb', '👍', 'Show your thumb: th!', { stretchy: true }),
+  c('th', 8, 'th', 'thermometer', '🌡️', 'Show your tongue: th!', { stretchy: true }),
   c('ng', 8, 'ng', 'ring', '💍', 'Ring a bell: ng, ng!', { position: 'end', stretchy: true }),
   // Set 9
   c('ai', 9, 'ay', 'rain', '🌧️', 'Rain with your fingers: ai!', { position: 'middle', stretchy: true }),
@@ -97,16 +97,16 @@ export const SOUNDS: SoundCard[] = [
   c('oo', 10, 'oo', 'moon', '🌙', 'Point at the moon: oo!', { position: 'middle', stretchy: true }),
   c('oo2', 10, 'u', 'book', '📖', 'Open a book: oo!', { position: 'middle', grapheme: 'oo' }),
   c('ar', 10, 'ar', 'car', '🚗', 'Drive a car: ar!', { position: 'end', stretchy: true }),
-  c('or', 10, 'or', 'fork', '🍴', 'Eat with a fork: or!', { position: 'middle', stretchy: true }),
+  c('or', 10, 'or', 'corn', '🌽', 'Nibble some corn: or!', { position: 'middle', stretchy: true }),
   // Set 11
   c('ur', 11, 'er', 'purse', '👛', 'Open a purse: ur!', { position: 'middle', stretchy: true }),
   c('ow', 11, 'ow', 'cow', '🐄', 'Pretend you bumped your knee: ow!', { position: 'end', stretchy: true }),
-  c('oi', 11, 'oy', 'coin', '🪙', 'Flip a coin: oi!', { position: 'middle', stretchy: true }),
-  c('ear', 11, 'ear', 'ear', '👂', 'Cup your ear: ear!', { stretchy: true }),
+  c('oi', 11, 'oy', 'oil', '🛢️', 'Oil a squeaky door: oi!', { position: 'middle', stretchy: true }),
+  c('ear', 11, 'ear', 'deer', '🦌', 'Make antlers with your hands: ear!', { position: 'end', stretchy: true }),
   // Set 12
   c('air', 12, 'air', 'chair', '🪑', 'Sit on a chair: air!', { position: 'end', stretchy: true }),
   c('ure', 12, 'ure', 'cure', '🩹', 'Put on a plaster: ure!', { position: 'end', stretchy: true }),
-  c('er', 12, 'uh', 'ladder', '🪜', 'Climb a ladder: er!', { position: 'end' }),
+  c('er', 12, 'uh', 'spider', '🕷️', 'Wiggle your fingers like a spider: er!', { position: 'end' }),
 ]
 
 export const SOUND_BY_ID: Record<string, SoundCard> = Object.fromEntries(SOUNDS.map((s) => [s.id, s]))

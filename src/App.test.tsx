@@ -22,8 +22,9 @@ describe('app', () => {
   })
 
   it('opens every available game for each age without crashing', () => {
-    for (const age of [3, 4, 5] as const) {
+    for (const [age, stage] of [[3, null], [4, null], [5, null], [4, 3], [5, 3]] as const) {
       const p = newProfile('Test', age, { colour: '#6cc04a', eyes: 2, horns: false, mouth: 'smile' })
+      if (stage !== null) p.phonicsStage = stage
       localStorage.setItem('sprout:data:v1', JSON.stringify({ version: 1, profiles: [p] }))
       for (const g of GAMES.filter((x) => x.available(p))) {
         render(<App />)
