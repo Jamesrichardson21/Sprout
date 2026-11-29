@@ -1,0 +1,156 @@
+import { useEffect, useState } from 'react'
+import { Monster } from '../components/Monster'
+import { GrownUpGate } from '../components/GrownUpGate'
+import { Burst } from '../components/Burst'
+import { useChild } from '../lib/store'
+import { GAMES, WORLDS, type WorldId } from '../games/registry'
+import { cardState } from '../lib/learner'
+import { soundSkill, unlockedSounds } from '../lib/curriculum'
+import { say } from '../lib/speech'
+
+interface HomeProps {
+  onWorld: (w: WorldId) => void
+  onSession: () => void
+  onParent: () => void
+  onSwitch: () => void
+}
+
+export function Home({ onWorld, onSession, onParent, onSwitch }: HomeProps) {
+  const p = useChild()
+  const [gate, setGate] = useState(false)
+  const sounds = unlockedSounds(p)
+  const flowers = sounds.map((s) => cardState(p.skills[soundSkill(s.id)])).filter((st) => st === 'known' || st === 'mastered')
+
+  useEffect(() => {
+    const t = setTimeout(() => void say(`Hello ${p.name}! Tap the big green button to start today's path.`), 400)
+    return () => clearTimeout(t)
+  }, [p.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <div className="screen home">
+      <header className="home-bar">
+        <button className="icon-btn" onClick={onSwitch} aria-label="Switch player">
+          👥
+        </button>
+        <div className="home-me">
+          <Monster look={p.monster} size={64} />
+          <span className="home-name">{p.name}</span>
+          <span className="stickers" aria-label={`${p.stickers} stickers`}>
+            ⭐ {p.stickers}
+          </span>
+        </div>
+        <button className="icon-btn" onClick={() => setGate(true)} aria-label="Grown-ups">
+          🔒
+        </button>
+      </header>
+
+      <button className="path-btn" onClick={onSession}>
+        ▶ Today's Path
+      </button>
+
+      <div className="worlds">
+        {WORLDS.map((w) => (
+          <button
+            key={w.id}
+            className={`world ${w.live ? '' : 'world-soon'}`}
+            style={{ background: w.colour }}
+            onClick={() => (w.live ? onWorld(w.id) : void say(`${w.title} is coming soon!`))}
+            aria-label={w.live ? w.title : `${w.title}, coming soon`}
+          >
+            <span className="world-emoji">{w.emoji}</span>
+            <span className="world-title">{w.title}</span>
+            {!w.live && <span className="soon">Soon</span>}
+          </button>
+        ))}
+      </div>
+
+      <div className="garden" aria-label={`My garden: ${flowers.length} sound flowers`}>
+        <span className="garden-label">My garden</span>
+        {flowers.length === 0 ? <span className="garden-empty">🌱 Learn sounds to grow flowers</span> : flowers.map((st, i) => <span key={i}>{st === 'mastered' ? '🌻' : '🌷'}</span>)}
+      </div>
+
+      {gate && (
+        <GrownUpGate
+          onPass={() => {
+            setGate(false)
+            onParent()
+          }}
+          onCancel={() => setGate(false)}
+        />
+      )}
+    </div>
+  )
+}
+
+export function WorldScreen({ world, onGame, onBack }: { world: WorldId; onGame: (id: string) => void; onBack: () => void }) {
+  const p = useChild()
+  const w = WORLDS.find((x) => x.id === world)!
+  const games = GAMES.filter((g) => g.world === world && g.available(p))
+  useEffect(() => {
+    void say(`${w.title}. Pick a game!`)
+  }, [w.title])
+  return (
+    <div className="screen world-screen" style={{ ['--world' as string]: w.colour }}>
+      <header className="home-bar">
+        <button className="icon-btn" onClick={onBack} aria-label="Back home">
+          🏠
+        </button>
+        <h1 className="screen-title">
+          {w.emoji} {w.title}
+        </h1>
+        <div className="icon-btn-spacer" />
+      </header>
+      <div className="tiles">
+        {games.map((g) => (
+          <button key={g.id} className="tile" onClick={() => onGame(g.id)} onPointerEnter={() => undefined} aria-label={g.title}>
+            <span className="tile-emoji">{g.emoji}</span>
+            <span className="tile-title">{g.title}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function WellDone({ onAgain, onHome }: { onAgain: () => void; onHome: () => void }) {
+  const p = useChild()
+  useEffect(() => {
+    void say(`Well done ${p.name}! Play again, or go home?`)
+  }, [p.name])
+  return (
+    <div className="screen well-done">
+      <div className="celebrate">
+        <Monster look={p.monster} size={180} mood="cheer" />
+        <Burst />
+      </div>
+      <h1 className="screen-title">Well done, {p.name}!</h1>
+      <div className="row-btns">
+        <button className="big-btn" onClick={onAgain}>
+          🔁 Again
+        </button>
+        <button className="big-btn alt" onClick={onHome}>
+          🏠 Home
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export function BreakTime({ onParent }: { onParent: () => void }) {
+  const p = useChild()
+  const [gate, setGate] = useState(false)
+  useEffect(() => {
+    void say(`That's all the playing for today, ${p.name}. Time for a break! Let's play again tomorrow.`)
+  }, [p.name])
+  return (
+    <div className="screen well-done">
+      <Monster look={p.monster} size={180} mood="sleepy" />
+      <h1 className="screen-title">Time for a break!</h1>
+      <p className="lead">See you tomorrow. 🌙</p>
+      <button className="link-btn" onClick={() => setGate(true)}>
+        Grown-ups
+      </button>
+      {gate && <GrownUpGate onPass={onParent} onCancel={() => setGate(false)} />}
+    </div>
+  )
+}

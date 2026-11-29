@@ -1,0 +1,85 @@
+import { useEffect, useState } from 'react'
+import { StoreProvider, useStore } from './lib/store'
+import { CreateProfile, ProfilePicker } from './screens/Profiles'
+import { BreakTime, Home, WellDone, WorldScreen } from './screens/Home'
+import { Session } from './screens/Session'
+import { ParentArea } from './screens/Parent'
+import { GAME_BY_ID, type WorldId } from './games/registry'
+import { stop } from './lib/speech'
+
+type Screen =
+  | { name: 'profiles' }
+  | { name: 'create'; back: Screen }
+  | { name: 'home' }
+  | { name: 'world'; world: WorldId }
+  | { name: 'game'; gameId: string; world: WorldId; run: number }
+  | { name: 'done'; gameId: string; world: WorldId }
+  | { name: 'session' }
+  | { name: 'parent' }
+
+const PLAYING = new Set(['game', 'session', 'world', 'done'])
+
+function Shell() {
+  const { profile, addMinutes, minutesToday } = useStore()
+  const [screen, setScreen] = useState<Screen>({ name: 'profiles' })
+
+  // Count play time in 30-second steps while a child is actively playing.
+  useEffect(() => {
+    const t = setInterval(() => {
+      if (profile && PLAYING.has(screen.name) && document.visibilityState === 'visible') addMinutes(0.5)
+    }, 30_000)
+    return () => clearInterval(t)
+  }, [profile, screen.name, addMinutes])
+
+  const go = (s: Screen) => {
+    stop()
+    setScreen(s)
+  }
+
+  if (!profile && !['profiles', 'create'].includes(screen.name)) return <ProfilePicker onPicked={() => go({ name: 'home' })} onCreate={() => go({ name: 'create', back: { name: 'profiles' } })} />
+
+  const overLimit = profile && minutesToday() >= profile.settings.dailyLimitMinutes
+
+  switch (screen.name) {
+    case 'profiles':
+      return <ProfilePicker onPicked={() => go({ name: 'home' })} onCreate={() => go({ name: 'create', back: { name: 'profiles' } })} />
+    case 'create':
+      return <CreateProfile onDone={() => go({ name: 'home' })} onCancel={() => go(screen.back)} />
+    case 'parent':
+      return <ParentArea onExit={() => go({ name: 'home' })} onAddChild={() => go({ name: 'create', back: { name: 'parent' } })} />
+    default:
+      break
+  }
+
+  if (overLimit) return <BreakTime onParent={() => go({ name: 'parent' })} />
+
+  switch (screen.name) {
+    case 'home':
+      return (
+        <Home
+          onWorld={(world) => go({ name: 'world', world })}
+          onSession={() => go({ name: 'session' })}
+          onParent={() => go({ name: 'parent' })}
+          onSwitch={() => go({ name: 'profiles' })}
+        />
+      )
+    case 'world':
+      return <WorldScreen world={screen.world} onBack={() => go({ name: 'home' })} onGame={(gameId) => go({ name: 'game', gameId, world: screen.world, run: Date.now() })} />
+    case 'game': {
+      const G = GAME_BY_ID[screen.gameId]
+      return <G.component key={screen.run} onDone={() => go({ name: 'done', gameId: screen.gameId, world: screen.world })} onExit={() => go({ name: 'world', world: screen.world })} />
+    }
+    case 'done':
+      return <WellDone onAgain={() => go({ name: 'game', gameId: screen.gameId, world: screen.world, run: Date.now() })} onHome={() => go({ name: 'world', world: screen.world })} />
+    case 'session':
+      return <Session onExit={() => go({ name: 'home' })} />
+  }
+}
+
+export default function App() {
+  return (
+    <StoreProvider>
+      <Shell />
+    </StoreProvider>
+  )
+}
