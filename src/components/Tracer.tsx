@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import type { Pt, TraceShape } from '../data/tracing'
 import { advance, dist, headingAt, resample, toleranceFor, type TraceProgress } from '../lib/trace'
-import { say } from '../lib/speech'
+import { playSfx, say } from '../lib/speech'
 
 interface Props {
   shape: TraceShape
@@ -106,6 +106,7 @@ export function Tracer({ shape, age, support, leftHanded, reducedMotion, onCompl
     setProg(next)
     if (next.done) {
       tracing.current = false
+      void playSfx('ding', 1 + strokeIdx * 0.12)
       if (strokeIdx + 1 < strokes.length) {
         setStrokeIdx(strokeIdx + 1)
         setProg(START)

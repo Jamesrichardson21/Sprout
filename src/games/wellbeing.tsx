@@ -6,7 +6,7 @@ import { GameFrame } from '../components/GameFrame'
 import { useChild } from '../lib/store'
 import { optionCount } from '../lib/learner'
 import { pick, sample, shuffle } from '../lib/random'
-import { say, sayAll, wait } from '../lib/speech'
+import { playSfx, say, sayAll, wait } from '../lib/speech'
 import type { GameProps } from './types'
 
 // ---------------------------------------------------------------------------
@@ -39,6 +39,7 @@ export function WiggleBreak({ onDone, onExit, rounds = 4 }: GameProps) {
         await say(m.text)
         if (m.count) {
           for (let n = 0; n < m.count && alive.current; n++) {
+            void playSfx('drum')
             await say(NUMBERS[n], { rate: 1 })
             await wait(350)
           }
@@ -114,6 +115,7 @@ export function BubbleBreathing({ onDone, onExit }: GameProps) {
       for (let k = 0; k < 4 && alive.current; k++) {
         setCount(k + 1)
         setPhase('in')
+        void playSfx('whoosh', 0.5)
         await say('Breathe in', { rate: 0.7 })
         await wait(2500)
         setPhase('out')

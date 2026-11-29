@@ -9,7 +9,7 @@ import { SoundCardView } from '../games/sound'
 import { TraceGame, sessionTraceKind } from '../games/mark'
 import { nextNewSound } from '../lib/curriculum'
 import { pick } from '../lib/random'
-import { say, sayAll } from '../lib/speech'
+import { playSfx, say, sayAll } from '../lib/speech'
 import { MISSIONS } from '../data/missions'
 import type { Profile } from '../lib/profile'
 import { SOUND_BY_ID } from '../data/sounds'
@@ -110,7 +110,7 @@ function Hello({ onNext }: { onNext: () => void }) {
   const p = useChild()
   const sound = p.phonicsStage > 0 ? nextNewSound(p) : undefined
   useEffect(() => {
-    const t = setTimeout(() => void sayAll([`Hello ${p.name}!`, "Let's go on today's path.", 'Tap the arrow when you are ready.']), 300)
+    const t = setTimeout(() => void sayAll(['Hello', p.name, "Let's go on today's path.", 'Tap the arrow when you are ready.']), 300)
     return () => clearTimeout(t)
   }, [p.name])
   return (
@@ -133,7 +133,8 @@ function Bye({ onDone }: { onDone: () => void }) {
   const p = useChild()
   const [mission] = useState(() => pick(MISSIONS))
   useEffect(() => {
-    void sayAll([`Brilliant work today, ${p.name}!`, 'Here is a sticker for you.', "Your monster is sleepy now. Let's play again tomorrow!"])
+    void playSfx('fanfare')
+    void sayAll(['Brilliant work today!', 'Here is a sticker for you.', "Your monster is sleepy now. Let's play again tomorrow!"])
   }, [p.name])
   return (
     <div className="screen well-done">

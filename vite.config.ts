@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => ({
         orientation: 'landscape',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,mp3}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2,mp3,json}'], maximumFileSizeToCacheInBytes: 12 * 1024 * 1024 },
     }),
   ],
   test: {

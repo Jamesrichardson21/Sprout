@@ -255,7 +255,7 @@ function SettingsPanel({ p }: { p: Profile }) {
         <span>Voice accent</span>
         <select value={s.accent} onChange={(e) => set('accent', e.target.value as Settings['accent'])}>
           <option value="en-GB">UK English</option>
-          <option value="en-US">US English</option>
+          <option value="en-US">US English (device voice only)</option>
         </select>
       </label>
       <label className="toggle">

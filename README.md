@@ -60,9 +60,29 @@ src/
 
 Adding a game means writing a component that takes `GameProps` and adding one line to `src/games/registry.tsx`. Most "pick the right one" games only need a `makeRound()` function for `ChoiceGame`.
 
+## Audio
+
+Sprout doesn't rely on the device's speech voice, because many phones (especially Android in-app browsers) don't have one. Everything is pre-recorded into two packs in `public/audio/`:
+
+- `voice.mp3` / `voice.json`: about 1,200 clips. This is every spoken line, every word on its own, and the 50 phonics sounds. The sounds are rendered straight from IPA so the voice can't spell them out (no "ess ess ess" for /s/).
+- `sfx.mp3` / `sfx.json`: interface sounds (pop, chime, sparkle, ding, fanfare…) and Sound Safari noises. Things like the clock, train, car, bell, bee, snake and drum are synthesised. The animal noises are the voice model "acting" them, then reshaped (cartoon voices, not wildlife recordings).
+
+Clips play through `<audio>` elements, which work in Android WebViews and ignore the iPhone silent switch. The first tap anywhere unlocks audio. If the browser still blocks it, a "Tap here to turn on sound" banner appears. A line with no recording (such as a child's name) uses the device voice if there is one, otherwise it is stitched together from single-word clips. In the browser console, `sproutMissingAudio` lists any lines that had no recording.
+
+To re-record after changing text:
+
+```bash
+npx tsx tools/export-lines.ts          # collect every line from data + code
+python3 tools/render-audio.py --piper <piper folder> --voice <model.onnx>
+```
+
+This needs the [Piper](https://github.com/rhasspy/piper) TTS binary (release 2023.11.14-2), ffmpeg with libmp3lame, and `pip install onnxruntime numpy`. The packs here use the `en-gb-southern_english_female-low` voice from Piper release v0.0.2.
+
+**Voice credit:** the Piper voice is trained on the Southern English Female dataset (OpenSLR 83), licensed CC BY-SA 4.0. The voice setting's US option only changes the device-voice fallback; there is no US recording yet.
+
 ## Prototype limitations and next steps
 
-- **Phoneme audio:** the prototype speaks through the device's speech synthesiser, which can't make truly pure sounds (it says "tuh", not /t/). For production, record pure sounds with voice actors, put them in `public/audio/sounds/<id>.mp3` and add each id to `RECORDED_SOUNDS` in `src/lib/speech.ts`. Recordings are then used automatically.
+- **Voice:** every line is pre-recorded with an open-source synthetic voice (see Audio below). It is clear but robotic. Production should use voice actors, especially for the pure phonics sounds.
 - **Art:** pictures are emoji placeholders. A few emoji that are hard to name are kept out of first-sound games (`AMBIGUOUS` in `src/data/pictures.ts`). Illustrated assets should replace them.
 - **Not built yet** (from the spec): the speech-recognition "say it" games, the "Meet your Monster" placement game, decodable books and the story library, the remaining three worlds, the educator web dashboard and cloud sync, and printable sound cards.
 - **Platform:** the spec proposes Unity. This prototype is React + TypeScript so it can be tested quickly in any browser and installed as a PWA. The learner model, curriculum data and tracing maths are plain TypeScript and can be ported.

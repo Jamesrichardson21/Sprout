@@ -1300,6 +1300,27 @@ h3 {
   box-shadow: var(--shadow);
 }
 
+/* ---------- sound ---------- */
+.sound-banner {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  background: var(--sun);
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 700;
+  padding: 14px 28px;
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.noise-word {
+  font-size: 32px;
+}
+
 /* ---------- grown-up gate ---------- */
 .gate-backdrop {
   position: fixed;

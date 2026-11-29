@@ -11,9 +11,10 @@ import { BLEND_WORDS, type BlendWord } from '../data/words'
 import { matchableSounds, pickPractice, soundSkill, soundsLike, unlockedSounds, unlockedWords } from '../lib/curriculum'
 import { cardState, optionCount } from '../lib/learner'
 import { pick, sample, shuffle, PRAISE } from '../lib/random'
-import { playSegmented, playSound, say, sayAll, wait } from '../lib/speech'
+import { playSegmented, playSfx, playSound, say, sayAll, wait, type Sfx } from '../lib/speech'
 import type { Profile } from '../lib/profile'
 import type { GameProps } from './types'
+import { spokenAction } from '../audio/lines'
 
 const Emoji = ({ e, big }: { e: string; big?: boolean }) => <span className={big ? 'pic pic-big' : 'pic'}>{e}</span>
 
@@ -52,9 +53,20 @@ export function SoundSafari({ onDone, onExit, rounds = 5 }: GameProps) {
         skill: 'tunein:safari',
         answer: target.thing,
         options: shuffle([target, ...others]).map((s) => ({ id: s.thing, label: s.thing, view: <Emoji e={s.emoji} /> })),
-        prompt: () => sayAll(['Who says', target.noise]),
-        promptView: <div className="speech-bubble">🔊 “{target.noise}”</div>,
-        afterCorrect: () => say(`The ${target.thing} says ${target.noise}`),
+        prompt: async () => {
+          await playSfx(target.sfx as Sfx)
+          await wait(200)
+          await say('Who makes this sound?')
+        },
+        promptView: (
+          <button className="sound-bubble" onClick={() => void playSfx(target.sfx as Sfx)} aria-label="Hear the sound again">
+            🔊 <span className="noise-word">“{target.noise}”</span>
+          </button>
+        ),
+        afterCorrect: async () => {
+          await say(`The ${target.thing} says ${target.noise}`)
+          await playSfx(target.sfx as Sfx)
+        },
       }
     },
     [p],
@@ -188,7 +200,7 @@ export function OddOneOut({ onDone, onExit, rounds = 5 }: GameProps) {
       prompt: () => sayAll([pair[0].word, pair[1].word, odd.word, 'Which one starts with a different sound?'], 150),
       promptView: <div className="speech-bubble">Which one is different?</div>,
       afterCorrect: async () => {
-        await say(`${pair[0].word} and ${pair[1].word} both start with`)
+        await say('These two both start with')
         await playSound(target.id)
       },
     }
@@ -260,11 +272,13 @@ export function SoundTrain({ onDone, onExit, rounds = 5 }: GameProps) {
   }
 
   const tapCarriage = (i: number) => {
+    void playSfx('click')
     void playSound(word.sounds[i])
     if (!heard.includes(i)) setHeard((h) => [...h, i])
   }
   const push = async () => {
     setBlended(true)
+    await playSfx('whistle')
     await playSegmented(word.sounds, 120)
     await say(word.word)
     await say('Which picture is it?')
@@ -274,6 +288,7 @@ export function SoundTrain({ onDone, onExit, rounds = 5 }: GameProps) {
     if (misses === 0) record('read:blend', w.word === word.word, false, 'sound-train')
     if (w.word === word.word) {
       setSolved(true)
+      void playSfx('correct')
       await say(pick(PRAISE))
       await say(word.word)
       await wait(400)
@@ -281,6 +296,7 @@ export function SoundTrain({ onDone, onExit, rounds = 5 }: GameProps) {
       setIndex(index + 1)
       setWord(pick(words.filter((x) => x.word !== word.word)) ?? word)
     } else {
+      void playSfx('tryagain')
       setMisses((m) => m + 1)
       setOptions((o) => (misses === 0 ? o.filter((x) => x.word !== w.word) : o))
       await say("Let's push the sounds together again.")
@@ -346,6 +362,7 @@ export function RhymePairs({ onDone, onExit }: GameProps) {
 
   const flip = async (c: MemCard) => {
     if (busy.current || open.includes(c.key) || matched.includes(c.key)) return
+    void playSfx('pop')
     void say(c.word)
     const now = [...open, c.key]
     setOpen(now)
@@ -356,7 +373,8 @@ export function RhymePairs({ onDone, onExit }: GameProps) {
     const rhyme = a.family === b.family
     record('tunein:rhyme', rhyme, false, 'rhyme-pairs')
     if (rhyme) {
-      await say(`${a.word}, ${b.word}. They rhyme!`)
+      void playSfx('correct')
+      await sayAll([a.word, b.word, 'They rhyme!'], 100)
       const m = [...matched, a.key, b.key]
       setMatched(m)
       setOpen([])
@@ -366,7 +384,7 @@ export function RhymePairs({ onDone, onExit }: GameProps) {
         onDone()
       }
     } else {
-      await say(`${a.word}, ${b.word}. Not a rhyme. Try again!`)
+      await sayAll([a.word, b.word, 'Not a rhyme. Try again!'], 100)
       setOpen([])
       busy.current = false
     }
@@ -404,7 +422,9 @@ export function SoundCardView({ sound, onNext, auto = true }: { sound: SoundCard
     await say(`as in ${sound.keyword}`)
     await wait(200)
     await playSound(sound.id)
-    await say(sound.action)
+    await say(spokenAction(sound.action))
+    await playSound(sound.id)
+    await playSound(sound.id)
   }, [sound])
 
   useEffect(() => {

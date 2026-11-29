@@ -8,7 +8,7 @@ import { useChild, useStore } from '../lib/store'
 import { numberRange } from '../lib/curriculum'
 import { optionCount } from '../lib/learner'
 import { pick, randInt, sample, shuffle, PRAISE } from '../lib/random'
-import { say, sayAll, wait } from '../lib/speech'
+import { playSfx, say, sayAll, wait } from '../lib/speech'
 import type { GameProps } from './types'
 
 const CRITTERS = ['🐞', '🐸', '🐥', '🐟', '🐌', '🐝', '🦋', '🐢', '🐰', '🐭']
@@ -60,6 +60,7 @@ export function CountCritters({ onDone, onExit, rounds = 4 }: GameProps) {
     if (counted.includes(i)) return
     const next = [...counted, i]
     setCounted(next)
+    void playSfx('blip', 1 + next.length * 0.07)
     void say(WORDS[next.length] ?? String(next.length))
     if (next.length === set.n) setTimeout(() => void say('How many are there?'), 700)
   }
@@ -68,15 +69,17 @@ export function CountCritters({ onDone, onExit, rounds = 4 }: GameProps) {
     if (misses === 0) record('math:count', v === set.n, false, 'count-critters')
     if (v === set.n) {
       setSolved(true)
+      void playSfx('correct')
       await sayAll([pick(PRAISE), `${WORDS[set.n]}!`])
       await wait(400)
       if (index + 1 >= rounds) return onDone()
       setIndex(index + 1)
       setSet(makeSet())
     } else {
+      void playSfx('tryagain')
       setMisses((m) => m + 1)
       if (misses === 0) setRemoved((r) => [...r, v])
-      await say(misses === 0 ? "Let's count them again together." : `It's ${WORDS[set.n]}. Tap ${set.n}.`)
+      await (misses === 0 ? say("Let's count them again together.") : sayAll([`It's ${WORDS[set.n]}.`, `Tap ${WORDS[set.n]}.`]))
       if (misses === 0) {
         setCounted([])
       }
@@ -168,6 +171,7 @@ export function FlashPeek({ onDone, onExit, rounds = 5 }: GameProps) {
       options: opts.map((v) => ({ id: String(v), label: String(v), view: <Num n={v} /> })),
       prompt: async () => {
         window.dispatchEvent(new Event('sprout:peek'))
+        void playSfx('whoosh')
         await say('Quick! How many dots?')
       },
       promptView: <Peek key={Math.random()} n={n} frame={frame} />,
@@ -209,7 +213,7 @@ export function MoreOrFewer({ onDone, onExit, rounds = 5 }: GameProps) {
       ],
       prompt: () => say(`Which plate has ${word}?`),
       promptView: <div className="speech-bubble">Which plate has <strong>{word}</strong>?</div>,
-      afterCorrect: () => say(`${WORDS[Math.max(a, b)]} is more than ${WORDS[Math.min(a, b)]}`),
+      afterCorrect: () => say(`${WORDS[Math.max(a, b)]} is more than ${WORDS[Math.min(a, b)]}.`),
     }
   }, [p])
   return <ChoiceGame game="more-or-fewer" title="More or Fewer?" emoji="🍎" rounds={rounds} makeRound={makeRound} onDone={onDone} onExit={onExit} optionClass="options-plates" />

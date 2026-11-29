@@ -1,17 +1,137 @@
-// Spoken instructions and phoneme audio.
-// Every instruction is spoken so children who can't read can play alone.
-// Recorded phoneme audio (public/audio/sounds/<id>.mp3) is used when listed in
-// RECORDED_SOUNDS; otherwise we fall back to the device's speech synthesiser.
+// All audio: pre-recorded speech, pure phonics sounds and sound effects.
+//
+// Clips come from two packs built by tools/render-audio.py:
+//   audio/voice.mp3 + voice.json  every spoken line, word and phonics sound
+//   audio/sfx.mp3   + sfx.json    sound effects and animal noises
+// They play through <audio> elements, which work in Android WebViews (no
+// speech synthesis there) and ignore the iPhone silent switch. The device's
+// own voice is only a fallback, e.g. for a child's name.
 
 import { SOUND_BY_ID } from '../data/sounds'
+import { norm } from '../audio/norm'
 
 export type Accent = 'en-GB' | 'en-US'
 
-/** Add a sound id here once its pure-sound recording is in public/audio/sounds. */
-export const RECORDED_SOUNDS = new Set<string>()
+interface Pack {
+  index: Record<string, [number, number]>
+  data: ArrayBuffer
+}
 
 let accent: Accent = 'en-GB'
 let muted = false
+let voicePack: Pack | null = null
+let sfxPack: Pack | null = null
+const urls = new Map<string, string>()
+
+// ---------------------------------------------------------------------------
+// Loading
+async function loadPack(name: string): Promise<Pack | null> {
+  try {
+    const [idx, bin] = await Promise.all([fetch(`./audio/${name}.json`), fetch(`./audio/${name}.mp3`)])
+    if (!idx.ok || !bin.ok) return null
+    return { index: await idx.json(), data: await bin.arrayBuffer() }
+  } catch {
+    return null
+  }
+}
+
+let ready: Promise<void> | null = null
+export function loadAudio(): Promise<void> {
+  if (!ready) {
+    ready = Promise.all([loadPack('voice'), loadPack('sfx')]).then(([v, s]) => {
+      voicePack = v
+      sfxPack = s
+    })
+  }
+  return ready
+}
+
+function clipUrl(pack: Pack | null, key: string): string | undefined {
+  if (!pack) return undefined
+  const id = `${pack === sfxPack ? 's' : 'v'}:${key}`
+  const cached = urls.get(id)
+  if (cached) return cached
+  const entry = pack.index[key]
+  if (!entry || typeof Blob === 'undefined' || typeof URL.createObjectURL !== 'function') return undefined
+  const url = URL.createObjectURL(new Blob([pack.data.slice(entry[0], entry[0] + entry[1])], { type: 'audio/mpeg' }))
+  urls.set(id, url)
+  return url
+}
+
+export function hasClip(text: string): boolean {
+  return !!voicePack?.index[norm(text)]
+}
+
+// ---------------------------------------------------------------------------
+// Players and the first-tap unlock (mobile browsers only allow audio after a tap)
+const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='
+const canAudio = typeof Audio !== 'undefined' && typeof window !== 'undefined' && !/jsdom/i.test(navigator.userAgent)
+const voiceEl: HTMLAudioElement | null = canAudio ? new Audio() : null
+const sfxEls: HTMLAudioElement[] = canAudio ? [new Audio(), new Audio(), new Audio()] : []
+let sfxNext = 0
+let unlocked = false
+let blocked = false
+const listeners = new Set<(blocked: boolean) => void>()
+
+export function onAudioBlocked(cb: (blocked: boolean) => void): () => void {
+  listeners.add(cb)
+  cb(blocked)
+  return () => listeners.delete(cb)
+}
+
+function setBlocked(b: boolean) {
+  if (blocked !== b) {
+    blocked = b
+    listeners.forEach((cb) => cb(b))
+  }
+}
+
+/** Call from a tap. Primes every audio element so later playback is allowed. */
+export function unlockAudio(): void {
+  if (!canAudio) return
+  void loadAudio()
+  const els = [voiceEl!, ...sfxEls]
+  for (const el of els) {
+    if (!el.src || el.src === SILENT || !unlocked) {
+      el.src = SILENT
+      el.play().then(
+        () => {
+          unlocked = true
+          setBlocked(false)
+        },
+        () => undefined,
+      )
+    }
+  }
+  // Wake the device voice too (iOS needs this inside a tap).
+  const s = synth()
+  if (s && !unlocked) {
+    const u = new SpeechSynthesisUtterance('')
+    u.volume = 0
+    s.speak(u)
+  }
+}
+
+if (canAudio) {
+  const prime = () => {
+    unlockAudio()
+    if (unlocked) {
+      document.removeEventListener('pointerdown', prime, true)
+      document.removeEventListener('keydown', prime, true)
+    }
+  }
+  document.addEventListener('pointerdown', prime, true)
+  document.addEventListener('keydown', prime, true)
+}
+
+// ---------------------------------------------------------------------------
+// Playback
+/** Lines asked for that had no recording (inspect via window.sproutMissingAudio). */
+const missing = new Set<string>()
+if (typeof window !== 'undefined') (window as unknown as { sproutMissingAudio: Set<string> }).sproutMissingAudio = missing
+
+let token = 0
+let resolveCurrent: (() => void) | null = null
 
 export function setAccent(a: Accent): void {
   accent = a
@@ -22,36 +142,64 @@ export function setMuted(m: boolean): void {
   if (m) stop()
 }
 
+export function isMuted(): boolean {
+  return muted
+}
+
 function synth(): SpeechSynthesis | null {
   return typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null
 }
 
-function pickVoice(): SpeechSynthesisVoice | undefined {
-  const s = synth()
-  if (!s) return undefined
-  const voices = s.getVoices()
-  return (
-    voices.find((v) => v.lang === accent && /female|samantha|serena|kate|karen|google/i.test(v.name)) ??
-    voices.find((v) => v.lang === accent) ??
-    voices.find((v) => v.lang.startsWith('en'))
-  )
-}
-
 export function stop(): void {
+  token++
   synth()?.cancel()
+  if (voiceEl) {
+    voiceEl.pause()
+  }
+  resolveCurrent?.()
+  resolveCurrent = null
 }
 
-/** Speak text. Resolves when finished (or immediately if speech is unavailable). */
-export function say(text: string, opts: { rate?: number; interrupt?: boolean } = {}): Promise<void> {
+function playUrl(url: string, my: number): Promise<boolean> {
+  if (!voiceEl || my !== token) return Promise.resolve(false)
+  return new Promise((resolve) => {
+    let settled = false
+    const done = (ok: boolean) => {
+      if (settled) return
+      settled = true
+      clearTimeout(guard)
+      voiceEl.onended = null
+      voiceEl.onerror = null
+      resolve(ok)
+    }
+    resolveCurrent = () => done(true)
+    voiceEl.onended = () => done(true)
+    voiceEl.onerror = () => done(false)
+    const guard = setTimeout(() => done(true), 12000)
+    voiceEl.src = url
+    voiceEl.playbackRate = 1
+    voiceEl.play().then(
+      () => setBlocked(false),
+      (e: unknown) => {
+        const name = e instanceof DOMException ? e.name : ''
+        if (name === 'NotAllowedError') setBlocked(true)
+        // AbortError just means something newer took over: not a failure.
+        done(name === 'AbortError')
+      },
+    )
+  })
+}
+
+function speakDevice(text: string, rate: number, my: number): Promise<void> {
   const s = synth()
-  if (!s || muted || !text) return Promise.resolve()
-  if (opts.interrupt !== false) s.cancel()
+  if (!s || !text || my !== token) return Promise.resolve()
   return new Promise((resolve) => {
     const u = new SpeechSynthesisUtterance(text)
     u.lang = accent
-    const v = pickVoice()
+    const voices = s.getVoices()
+    const v = voices.find((x) => x.lang === accent) ?? voices.find((x) => x.lang.startsWith('en'))
     if (v) u.voice = v
-    u.rate = opts.rate ?? 0.9
+    u.rate = rate
     u.pitch = 1.1
     let done = false
     const finish = () => {
@@ -60,36 +208,65 @@ export function say(text: string, opts: { rate?: number; interrupt?: boolean } =
         resolve()
       }
     }
+    resolveCurrent = finish
     u.onend = finish
     u.onerror = finish
-    // Safety net: some browsers never fire onend.
-    setTimeout(finish, 600 + text.length * 120)
+    setTimeout(finish, 800 + text.length * 110)
     s.speak(u)
   })
 }
 
+async function speak(text: string, rate: number, my: number): Promise<void> {
+  const key = norm(text)
+  if (!key) return
+  const whole = clipUrl(voicePack, key)
+  if (whole) {
+    if ((await playUrl(whole, my)) || my !== token) return
+  } else {
+    missing.add(key)
+  }
+  // No recording of the whole line: the device voice reads it naturally if it
+  // has one; otherwise stitch it together from single-word recordings.
+  if (synth() && synth()!.getVoices().length > 0) return speakDevice(text, rate, my)
+  for (const word of key.split(' ')) {
+    if (my !== token) return
+    const url = clipUrl(voicePack, word)
+    if (url) await playUrl(url, my)
+  }
+}
+
+/** Speak a line. Resolves when it has finished (or straight away when muted). */
+export async function say(text: string, opts: { rate?: number; interrupt?: boolean } = {}): Promise<void> {
+  if (muted || !text) return
+  if (opts.interrupt !== false) stop()
+  const my = token
+  await Promise.race([loadAudio(), wait(2500)])
+  await speak(text, opts.rate ?? 0.9, my)
+}
+
 /** Speak several phrases in order. */
-export async function sayAll(parts: string[], gapMs = 250): Promise<void> {
-  for (let i = 0; i < parts.length; i++) {
-    await say(parts[i], { interrupt: i === 0 })
+export async function sayAll(parts: string[], gapMs = 200): Promise<void> {
+  if (muted) return
+  stop()
+  const my = token
+  await Promise.race([loadAudio(), wait(2500)])
+  for (const part of parts) {
+    if (my !== token) return
+    await speak(part, 0.9, my)
     if (gapMs) await wait(gapMs)
   }
 }
 
-/** Play one phoneme: the recording if we have it, else a best-effort spoken version. */
-export function playSound(soundId: string): Promise<void> {
+/** Play one pure phonics sound. */
+export async function playSound(soundId: string): Promise<void> {
   const card = SOUND_BY_ID[soundId]
-  if (!card || muted) return Promise.resolve()
-  if (RECORDED_SOUNDS.has(soundId) && typeof Audio !== 'undefined') {
-    stop()
-    return new Promise((resolve) => {
-      const audio = new Audio(`./audio/sounds/${soundId}.mp3`)
-      audio.onended = () => resolve()
-      audio.onerror = () => resolve()
-      void audio.play().catch(() => resolve())
-    })
-  }
-  return say(card.tts, { rate: card.stretchy ? 0.6 : 0.8 })
+  if (!card || muted) return
+  stop()
+  const my = token
+  await Promise.race([loadAudio(), wait(2500)])
+  const url = clipUrl(voicePack, `phoneme:${soundId}`)
+  if (url && (await playUrl(url, my))) return
+  await speakDevice(card.tts, card.stretchy ? 0.6 : 0.8, my)
 }
 
 /** Say the sounds in a word one by one ("robot talk"). */
@@ -100,9 +277,29 @@ export async function playSegmented(soundIds: string[], gapMs = 350): Promise<vo
   }
 }
 
+export type Sfx =
+  | 'pop' | 'tap' | 'correct' | 'sparkle' | 'tryagain' | 'ding' | 'blip' | 'twinkle' | 'fanfare'
+  | 'drum' | 'whistle' | 'click' | 'whoosh'
+  | 'clock' | 'train' | 'car' | 'drum-beat' | 'bell' | 'bee' | 'snake'
+  | 'cow' | 'dog' | 'duck' | 'sheep' | 'pig' | 'cat' | 'owl' | 'lion' | 'horse'
+
+/** Fire-and-forget sound effect. `rate` above 1 raises the pitch (for rising blips). */
+export function playSfx(name: Sfx, rate = 1): Promise<void> {
+  if (muted || !sfxEls.length) return Promise.resolve()
+  const url = clipUrl(sfxPack, `sfx:${name}`)
+  if (!url) return Promise.resolve()
+  const el = sfxEls[sfxNext++ % sfxEls.length]
+  return new Promise((resolve) => {
+    el.onended = () => resolve()
+    el.onerror = () => resolve()
+    setTimeout(resolve, 3000)
+    el.src = url
+    ;(el as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = false
+    el.playbackRate = rate
+    el.play().catch(() => resolve())
+  })
+}
+
 export function wait(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms))
 }
-
-// Voices load asynchronously in some browsers.
-synth()?.addEventListener?.('voiceschanged', () => undefined)

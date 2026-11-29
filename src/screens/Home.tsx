@@ -6,7 +6,7 @@ import { useChild } from '../lib/store'
 import { GAMES, WORLDS, type WorldId } from '../games/registry'
 import { cardState } from '../lib/learner'
 import { soundSkill, unlockedSounds } from '../lib/curriculum'
-import { say } from '../lib/speech'
+import { playSfx, say, sayAll } from '../lib/speech'
 
 interface HomeProps {
   onWorld: (w: WorldId) => void
@@ -22,7 +22,7 @@ export function Home({ onWorld, onSession, onParent, onSwitch }: HomeProps) {
   const flowers = sounds.map((s) => cardState(p.skills[soundSkill(s.id)])).filter((st) => st === 'known' || st === 'mastered')
 
   useEffect(() => {
-    const t = setTimeout(() => void say(`Hello ${p.name}! Tap the big green button to start today's path.`), 400)
+    const t = setTimeout(() => void sayAll(['Hello', p.name, "Tap the big green button to start today's path."]), 400)
     return () => clearTimeout(t)
   }, [p.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -44,7 +44,13 @@ export function Home({ onWorld, onSession, onParent, onSwitch }: HomeProps) {
         </button>
       </header>
 
-      <button className="path-btn" onClick={onSession}>
+      <button
+        className="path-btn"
+        onClick={() => {
+          void playSfx('whoosh')
+          onSession()
+        }}
+      >
         ▶ Today's Path
       </button>
 
@@ -54,7 +60,11 @@ export function Home({ onWorld, onSession, onParent, onSwitch }: HomeProps) {
             key={w.id}
             className={`world ${w.live ? '' : 'world-soon'}`}
             style={{ background: w.colour }}
-            onClick={() => (w.live ? onWorld(w.id) : void say(`${w.title} is coming soon!`))}
+            onClick={() => {
+              void playSfx('pop')
+              if (w.live) onWorld(w.id)
+              else void say(`${w.title} is coming soon!`)
+            }}
             aria-label={w.live ? w.title : `${w.title}, coming soon`}
           >
             <span className="world-emoji">{w.emoji}</span>
@@ -102,7 +112,15 @@ export function WorldScreen({ world, onGame, onBack }: { world: WorldId; onGame:
       </header>
       <div className="tiles">
         {games.map((g) => (
-          <button key={g.id} className="tile" onClick={() => onGame(g.id)} onPointerEnter={() => undefined} aria-label={g.title}>
+          <button
+            key={g.id}
+            className="tile"
+            onClick={() => {
+              void playSfx('pop')
+              onGame(g.id)
+            }}
+            aria-label={g.title}
+          >
             <span className="tile-emoji">{g.emoji}</span>
             <span className="tile-title">{g.title}</span>
           </button>
@@ -115,7 +133,8 @@ export function WorldScreen({ world, onGame, onBack }: { world: WorldId; onGame:
 export function WellDone({ onAgain, onHome }: { onAgain: () => void; onHome: () => void }) {
   const p = useChild()
   useEffect(() => {
-    void say(`Well done ${p.name}! Play again, or go home?`)
+    void playSfx('fanfare')
+    void sayAll(['Well done', p.name, 'Play again, or go home?'])
   }, [p.name])
   return (
     <div className="screen well-done">
@@ -140,7 +159,7 @@ export function BreakTime({ onParent }: { onParent: () => void }) {
   const p = useChild()
   const [gate, setGate] = useState(false)
   useEffect(() => {
-    void say(`That's all the playing for today, ${p.name}. Time for a break! Let's play again tomorrow.`)
+    void sayAll(["That's all the playing for today.", 'Time for a break!', "Let's play again tomorrow."])
   }, [p.name])
   return (
     <div className="screen well-done">

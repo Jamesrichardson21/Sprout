@@ -3,7 +3,7 @@ import { Monster } from '../components/Monster'
 import { GrownUpGate } from '../components/GrownUpGate'
 import { useStore } from '../lib/store'
 import { MAX_PROFILES, MONSTER_COLOURS, demoProfile, newProfile, type Age, type MonsterLook } from '../lib/profile'
-import { say } from '../lib/speech'
+import { say, sayAll } from '../lib/speech'
 
 export function ProfilePicker({ onPicked, onCreate }: { onPicked: () => void; onCreate: () => void }) {
   const { data, selectProfile, addProfile } = useStore()
@@ -45,7 +45,7 @@ export function ProfilePicker({ onPicked, onCreate }: { onPicked: () => void; on
             className="profile-card"
             onClick={() => {
               selectProfile(p.id)
-              void say(`Hello ${p.name}!`)
+              void sayAll(['Hello', p.name])
               onPicked()
             }}
           >
@@ -83,7 +83,7 @@ export function CreateProfile({ onDone, onCancel }: { onDone: () => void; onCanc
     const p = newProfile(name, age, look)
     addProfile(p)
     selectProfile(p.id)
-    void say(`Hello ${p.name}! Meet your monster.`)
+    void sayAll(['Hello', p.name, 'Meet your monster.'])
     onDone()
   }
 

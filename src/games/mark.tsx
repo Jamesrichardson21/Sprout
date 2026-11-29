@@ -9,24 +9,20 @@ import { useChild, useStore } from '../lib/store'
 import { pickPractice, traceItems } from '../lib/curriculum'
 import { supportLevel } from '../lib/learner'
 import { pick, randInt, sample, PRAISE } from '../lib/random'
-import { playSound, say, sayAll, wait } from '../lib/speech'
+import { playSfx, playSound, say, sayAll, wait } from '../lib/speech'
 import { loadGallery, saveDrawing, type Drawing } from '../lib/profile'
 import { SOUNDS } from '../data/sounds'
 import { SHAPE_BY_ID, arc, join, line, type Pt, type TraceShape } from '../data/tracing'
 import { resample } from '../lib/trace'
 import type { GameProps } from './types'
+import { describeShape } from '../audio/lines'
 
 const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
 const COUNT_EMOJI = ['🍓', '🐥', '⭐', '🎈', '🐟']
 
 const traceSkill = (s: TraceShape) => `trace:${s.id}`
 
-function describe(s: TraceShape): string {
-  if (s.kind === 'digit') return `the number ${NUMBER_WORDS[Number(s.label)]}`
-  if (s.kind === 'letter') return `the letter ${s.label}`
-  if (s.kind === 'picture') return `the ${s.label}`
-  return `the ${s.label.toLowerCase()}`
-}
+const describe = (s: TraceShape) => describeShape(s.kind, s.label)
 
 // ---------------------------------------------------------------------------
 // Trace It: one game, four kinds of shape.
@@ -64,6 +60,7 @@ export function TraceGame({ kind, onDone, onExit, rounds = 3, focus }: TraceGame
   const complete = async ({ offTrack }: { offTrack: number }) => {
     record(traceSkill(shape), true, support === 0 || offTrack > 3, `trace-${kind}`)
     setCelebrate(true)
+    void playSfx('sparkle')
     await say(pick(PRAISE))
     if (kind === 'letter') {
       const snd = SOUNDS.find((s) => s.grapheme === shape.label)
@@ -170,6 +167,7 @@ export function Fireflies({ onDone, onExit }: GameProps) {
     taps.current.total += 1
     const c = caught + 1
     setCaught(c)
+    void playSfx('twinkle', 0.9 + c * 0.05)
     void say(NUMBER_WORDS[c] ?? String(c))
     setFlies((fs) => fs.map((f) => (f.id === id ? spawn(nextId.current++) : f)))
     if (c >= target) {
@@ -262,9 +260,11 @@ export function DotToDot({ onDone, onExit }: GameProps) {
     }
     const r = reached + 1
     setReached(r)
+    void playSfx('blip', 0.8 + r * 0.06)
     void say(String(r))
     if (r === total) {
       setFinished(true)
+      void playSfx('fanfare')
       record('motor:dots', wrong <= 2, wrong > 2, 'dot-to-dot')
       await wait(500)
       await sayAll([`It's a ${shape.label}!`, pick(PRAISE)])
@@ -342,6 +342,7 @@ export function FreeDraw({ onExit }: GameProps) {
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.fillText(stamp, pt[0], pt[1])
+      void playSfx('pop')
       return
     }
     drawing.current = true
@@ -388,6 +389,7 @@ export function FreeDraw({ onExit }: GameProps) {
     small.height = Math.round((480 * c.height) / c.width)
     small.getContext('2d')?.drawImage(c, 0, 0, small.width, small.height)
     setGallery(saveDrawing(p.id, small.toDataURL('image/jpeg', 0.7)))
+    void playSfx('ding')
     void say('Saved to your gallery!')
   }
 

@@ -98,25 +98,27 @@ export interface SafariItem {
   thing: string
   emoji: string
   noise: string
+  /** sound effect key in the sfx pack */
+  sfx: string
 }
 
 export const SAFARI: SafariItem[] = [
-  { thing: 'cow', emoji: '🐄', noise: 'moo, moo' },
-  { thing: 'dog', emoji: '🐕', noise: 'woof, woof' },
-  { thing: 'duck', emoji: '🦆', noise: 'quack, quack' },
-  { thing: 'sheep', emoji: '🐑', noise: 'baa, baa' },
-  { thing: 'pig', emoji: '🐖', noise: 'oink, oink' },
-  { thing: 'cat', emoji: '🐈', noise: 'meow' },
-  { thing: 'snake', emoji: '🐍', noise: 'hisss' },
-  { thing: 'bee', emoji: '🐝', noise: 'buzzz' },
-  { thing: 'owl', emoji: '🦉', noise: 'twit twoo' },
-  { thing: 'lion', emoji: '🦁', noise: 'roar!' },
-  { thing: 'clock', emoji: '⏰', noise: 'tick tock, tick tock' },
-  { thing: 'train', emoji: '🚂', noise: 'choo choo!' },
-  { thing: 'car', emoji: '🚗', noise: 'beep beep!' },
-  { thing: 'drum', emoji: '🥁', noise: 'boom, boom, boom' },
-  { thing: 'bell', emoji: '🔔', noise: 'ding dong' },
-  { thing: 'horse', emoji: '🐎', noise: 'neigh!' },
+  { thing: 'cow', emoji: '🐄', noise: 'moo, moo', sfx: 'cow' },
+  { thing: 'dog', emoji: '🐕', noise: 'woof, woof', sfx: 'dog' },
+  { thing: 'duck', emoji: '🦆', noise: 'quack, quack', sfx: 'duck' },
+  { thing: 'sheep', emoji: '🐑', noise: 'baa, baa', sfx: 'sheep' },
+  { thing: 'pig', emoji: '🐖', noise: 'oink, oink', sfx: 'pig' },
+  { thing: 'cat', emoji: '🐈', noise: 'meow', sfx: 'cat' },
+  { thing: 'snake', emoji: '🐍', noise: 'hisss', sfx: 'snake' },
+  { thing: 'bee', emoji: '🐝', noise: 'buzzz', sfx: 'bee' },
+  { thing: 'owl', emoji: '🦉', noise: 'twit twoo', sfx: 'owl' },
+  { thing: 'lion', emoji: '🦁', noise: 'roar!', sfx: 'lion' },
+  { thing: 'clock', emoji: '⏰', noise: 'tick tock, tick tock', sfx: 'clock' },
+  { thing: 'train', emoji: '🚂', noise: 'choo choo!', sfx: 'train' },
+  { thing: 'car', emoji: '🚗', noise: 'beep beep!', sfx: 'car' },
+  { thing: 'drum', emoji: '🥁', noise: 'boom, boom, boom', sfx: 'drum-beat' },
+  { thing: 'bell', emoji: '🔔', noise: 'ding dong', sfx: 'bell' },
+  { thing: 'horse', emoji: '🐎', noise: 'neigh!', sfx: 'horse' },
 ]
 
 // Rhyme families for Rhyme Pairs (memory game).

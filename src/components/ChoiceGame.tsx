@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { GameFrame } from './GameFrame'
 import { Burst } from './Burst'
 import { useStore } from '../lib/store'
-import { say, wait } from '../lib/speech'
+import { playSfx, say, wait } from '../lib/speech'
 import { pick, PRAISE, TRY_AGAIN } from '../lib/random'
 
 export interface ChoiceOption {
@@ -87,6 +87,9 @@ export function ChoiceGame({ game, title, emoji, rounds, makeRound, onDone, onEx
     if (right) {
       busy.current = true
       setSolved(true)
+      void playSfx('correct')
+      await wait(250)
+      void playSfx('sparkle')
       await say(pick(PRAISE))
       if (round.afterCorrect) await round.afterCorrect()
       await wait(500)
@@ -95,9 +98,11 @@ export function ChoiceGame({ game, title, emoji, rounds, makeRound, onDone, onEx
     }
     const m = misses + 1
     setMisses(m)
+    void playSfx('tryagain')
     if (m === 1) {
       setRemoved((r) => [...r, id])
       busy.current = true
+      await wait(350)
       await say(pick(TRY_AGAIN))
       busy.current = false
       void round.prompt()

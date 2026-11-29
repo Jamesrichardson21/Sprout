@@ -6,6 +6,7 @@ import { Session } from './screens/Session'
 import { ParentArea } from './screens/Parent'
 import { GAME_BY_ID, type WorldId } from './games/registry'
 import { stop } from './lib/speech'
+import { SoundBanner } from './components/SoundBanner'
 
 type Screen =
   | { name: 'profiles' }
@@ -79,6 +80,7 @@ function Shell() {
 export default function App() {
   return (
     <StoreProvider>
+      <SoundBanner />
       <Shell />
     </StoreProvider>
   )
