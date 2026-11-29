@@ -13,7 +13,7 @@ import { Burst } from '../components/Burst'
 import { Pic } from '../components/Pic'
 import { useChild, useStore } from '../lib/store'
 import { SOUND_BY_ID } from '../data/sounds'
-import { pickPractice, soundSkill, unlockedSounds, unlockedWords } from '../lib/curriculum'
+import { pickPractice, playSounds, playWords, soundSkill } from '../lib/curriculum'
 import { pick } from '../lib/random'
 import { playBlob, playSfx, playSound, say, wait } from '../lib/speech'
 import { MicError, canRecognise, heardWord, micState, recognise, recordClip } from '../lib/voice'
@@ -66,7 +66,7 @@ function JudgeButtons({ onYes, onAgain }: { onYes: () => void; onAgain: () => vo
 export function SaySound({ onDone, onExit, rounds = 5 }: GameProps) {
   const p = useChild()
   const { record } = useStore()
-  const pool = useMemo(() => unlockedSounds(p), [p.phonicsStage]) // eslint-disable-line react-hooks/exhaustive-deps
+  const pool = useMemo(() => playSounds(p), [p.phonicsStage]) // eslint-disable-line react-hooks/exhaustive-deps
   const { mic, level, record: rec } = useMic()
   const [index, setIndex] = useState(0)
   const last = useRef<string | undefined>(undefined)
@@ -160,7 +160,7 @@ export function SaySound({ onDone, onExit, rounds = 5 }: GameProps) {
 export function ReadAloud({ onDone, onExit, rounds = 5 }: GameProps) {
   const p = useChild()
   const { record } = useStore()
-  const words = useMemo(() => unlockedWords(p), [p.phonicsStage]) // eslint-disable-line react-hooks/exhaustive-deps
+  const words = useMemo(() => playWords(p), [p.phonicsStage]) // eslint-disable-line react-hooks/exhaustive-deps
   const { mic, level, record: rec } = useMic()
   const [auto, setAuto] = useState(false)
   const mode = p.settings.speech ?? 'device'

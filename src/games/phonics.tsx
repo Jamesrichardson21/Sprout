@@ -13,7 +13,7 @@ import { useChild, useStore } from '../lib/store'
 import { SOUNDS, SOUND_BY_ID, TRICKY_WORDS, type SoundPosition } from '../data/sounds'
 import { AMBIGUOUS, CLEAR_PICTURES, PICTURES, type Picture } from '../data/pictures'
 import { ALIEN_WORDS, BLEND_WORDS, TRICKY_PARTS, graphemesOf, type BlendWord } from '../data/words'
-import { soundsLike, unlockedSounds, unlockedWords } from '../lib/curriculum'
+import { playSounds, playWords, soundsLike, unlockedSounds } from '../lib/curriculum'
 import { optionCount } from '../lib/learner'
 import { pick, sample, shuffle } from '../lib/random'
 import { playKey, playSegmented, playSfx, playSound, say, sayAll, wait } from '../lib/speech'
@@ -37,7 +37,7 @@ interface Tile {
 function BuildWord({ mode, onDone, onExit, rounds = 4 }: GameProps & { mode: 'sounds' | 'picture' }) {
   const p = useChild()
   const { record } = useStore()
-  const words = useMemo(() => unlockedWords(p).filter((w) => w.sounds.length <= (p.age >= 5 ? 4 : 3)), [p.phonicsStage]) // eslint-disable-line react-hooks/exhaustive-deps
+  const words = useMemo(() => playWords(p).filter((w) => w.sounds.length <= (p.age >= 5 ? 4 : 3)), [p.phonicsStage]) // eslint-disable-line react-hooks/exhaustive-deps
   const [index, setIndex] = useState(0)
   const [word, setWord] = useState<BlendWord | undefined>(() => pick(words))
   const [tiles, setTiles] = useState<Tile[]>([])
@@ -60,7 +60,7 @@ function BuildWord({ mode, onDone, onExit, rounds = 4 }: GameProps & { mode: 'so
     const extra = p.age >= 5 ? 3 : 2
     const like = new Set(word.sounds.flatMap(soundsLike))
     const distractors = sample(
-      unlockedSounds(p).filter((s) => !like.has(s.id) && !own.includes(s.grapheme)),
+      playSounds(p).filter((s) => !like.has(s.id) && !own.includes(s.grapheme)),
       extra,
     )
     setTiles(
@@ -236,7 +236,7 @@ const POS_LINE: Record<SoundPosition, string> = { start: 'At the start!', middle
 export function WhereSound({ onDone, onExit, rounds = 5 }: GameProps) {
   const p = useChild()
   const spots = useMemo(() => {
-    const ids = new Set(unlockedSounds(p).map((s) => s.id))
+    const ids = new Set(playSounds(p).map((s) => s.id))
     const out: Spot[] = []
     for (const pic of PICTURES)
       for (const [sound, pos] of Object.entries(pic.sounds))
@@ -297,9 +297,10 @@ export function SillyOrReal({ onDone, onExit, rounds = 6 }: GameProps) {
   const p = useChild()
   const { record } = useStore()
   const pool = useMemo(() => {
-    const ids = new Set(unlockedSounds(p).map((s) => s.id))
+    const real = playWords(p)
+    const ids = new Set([...playSounds(p), ...real.flatMap((w) => w.sounds.map((id) => SOUND_BY_ID[id]))].map((s) => s.id))
     const ok = (w: BlendWord) => w.sounds.every((s) => ids.has(s))
-    return { real: unlockedWords(p), alien: ALIEN_WORDS.filter(ok) }
+    return { real, alien: ALIEN_WORDS.filter(ok) }
   }, [p.phonicsStage]) // eslint-disable-line react-hooks/exhaustive-deps
   const choose = useCallback(() => {
     const alien = pool.alien.length > 0 && (pool.real.length === 0 || Math.random() < 0.5)
@@ -380,8 +381,7 @@ export function StretchSay({ onExit }: GameProps) {
   const p = useChild()
   // Before enough sounds are unlocked, use the first easy words (sat, pin, map, dog, cat ...).
   const words = useMemo(() => {
-    const mine = unlockedWords(p)
-    return shuffle(mine.length >= 4 ? mine : BLEND_WORDS.filter((w) => w.sounds.every((s) => SOUND_BY_ID[s].set <= 3)))
+    return shuffle(playWords(p))
   }, [p.phonicsStage]) // eslint-disable-line react-hooks/exhaustive-deps
   const [i, setI] = useState(0)
   const [heard, setHeard] = useState(false)

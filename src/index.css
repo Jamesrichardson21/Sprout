@@ -2812,20 +2812,21 @@ h3 {
   position: relative;
 }
 
-.tile-locked {
-  opacity: 0.55;
-  border-style: dashed;
-  box-shadow: none;
-}
-
-.tile-locked .tile-emoji {
-  filter: grayscale(0.8);
-}
-
-.tile-lock {
+.tile-age {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--world) 28%, #fff);
   font-size: 13px;
   font-weight: 700;
-  color: var(--soft);
+  color: var(--ink);
+}
+
+/* Games aimed at older children than this one: still open, just marked. */
+.tile-age-up {
+  background: #fff3c4;
 }
 
 .locked-note {
@@ -2851,5 +2852,33 @@ h3 {
   }
   .tile-group-title {
     font-size: 18px;
+  }
+  .tile-age {
+    top: 6px;
+    right: 6px;
+    font-size: 11px;
+    padding: 1px 7px;
+  }
+}
+
+/* Phones: keep the game name on one line next to the progress dots. */
+@media (max-width: 600px) {
+  .game-bar {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .game-title {
+    min-width: 0;
+    font-size: 18px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dots {
+    gap: 5px;
+  }
+  .dot {
+    width: 12px;
+    height: 12px;
   }
 }

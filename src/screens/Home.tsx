@@ -4,7 +4,7 @@ import { Pic } from '../components/Pic'
 import { GrownUpGate } from '../components/GrownUpGate'
 import { Burst } from '../components/Burst'
 import { useChild } from '../lib/store'
-import { GAMES, WORLDS, lockReason, type GameDef, type WorldId } from '../games/registry'
+import { GAMES, WORLDS, type GameDef, type WorldId } from '../games/registry'
 import { cardState } from '../lib/learner'
 import { soundSkill, unlockedSounds } from '../lib/curriculum'
 import { playSfx, say, sayAll } from '../lib/speech'
@@ -98,34 +98,26 @@ export function WorldScreen({ world, onGame, onBack }: { world: WorldId; onGame:
   const w = WORLDS.find((x) => x.id === world)!
   const games = GAMES.filter((g) => g.world === world)
   const groups = [...new Set(games.map((g) => g.group ?? ''))]
-  const anyLocked = games.some((g) => !g.available(p))
   useEffect(() => {
     void say(`${w.title}. Pick a game!`)
   }, [w.title])
-  const tile = (g: GameDef) => {
-    const open = g.available(p)
-    const lock = open ? null : lockReason(g, p)
-    return (
-      <button
-        key={g.id}
-        className={`tile ${open ? '' : 'tile-locked'}`}
-        onClick={() => {
-          if (lock) {
-            void playSfx('blip')
-            void say(lock.say)
-            return
-          }
-          void playSfx('pop')
-          onGame(g.id)
-        }}
-        aria-label={open ? g.title : `${g.title}, locked`}
-      >
-        <span className="tile-emoji"><Pic e={g.emoji} /></span>
-        <span className="tile-title">{g.title}</span>
-        {lock && <span className="tile-lock">🔒 {lock.note}</span>}
-      </button>
-    )
-  }
+  const tile = (g: GameDef) => (
+    <button
+      key={g.id}
+      className="tile"
+      onClick={() => {
+        void playSfx('pop')
+        onGame(g.id)
+      }}
+      aria-label={g.title}
+    >
+      <span className={`tile-age ${g.age > p.age ? 'tile-age-up' : ''}`} aria-hidden="true">
+        Age {g.age}+
+      </span>
+      <span className="tile-emoji"><Pic e={g.emoji} /></span>
+      <span className="tile-title">{g.title}</span>
+    </button>
+  )
   return (
     <div className="screen world-screen" style={{ ['--world' as string]: w.colour }}>
       <header className="home-bar">
@@ -143,7 +135,7 @@ export function WorldScreen({ world, onGame, onBack }: { world: WorldId; onGame:
           <div className="tiles">{games.filter((g) => (g.group ?? '') === name).map(tile)}</div>
         </section>
       ))}
-      {anyLocked && <p className="small locked-note">Games with a 🔒 open as your child learns more sounds or gets older. Grown-ups can change the phonics stage in Settings.</p>}
+      <p className="small locked-note">The age on each game is a rough guide. Any game can be played; the sound games start with the first sounds until your child has learned more.</p>
     </div>
   )
 }

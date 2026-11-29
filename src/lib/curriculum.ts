@@ -1,7 +1,7 @@
 // What a child can see right now: unlocked sounds, words and shapes, worked out
 // from their profile and learner model.
 
-import { SOUNDS, MAX_SET, soundsInSet, type SoundCard } from '../data/sounds'
+import { SOUNDS, SOUND_BY_ID, MAX_SET, soundsInSet, type SoundCard } from '../data/sounds'
 import { BLEND_WORDS, type BlendWord } from '../data/words'
 import { PICTURES, picturesWithSound, type Picture } from '../data/pictures'
 import { LETTERS, DIGITS, PATTERNS, PICTURE_SHAPES, letterShape, type TraceShape } from '../data/tracing'
@@ -49,6 +49,30 @@ export function unlockedWords(p: Profile): BlendWord[] {
   return BLEND_WORDS.filter((w) => w.sounds.every((s) => ids.has(s)))
 }
 
+// Every game can be opened at any time. Before a child has learned enough
+// sounds for a game, it plays with the first easy ones (s a t p i n m d)
+// and simple words (sat, pin, map, dog, cat ...). Learning order and mastery
+// still follow unlockedSounds().
+const STARTER_SOUNDS = () => SOUNDS.filter((s) => s.set <= 2)
+const STARTER_WORDS = () => BLEND_WORDS.filter((w) => w.sounds.every((id) => (SOUND_BY_ID[id]?.set ?? 99) <= 3))
+
+/** Sounds to play with: the child's own, or the first sounds if they have fewer than 4. */
+export function playSounds(p: Profile): SoundCard[] {
+  const mine = unlockedSounds(p)
+  return mine.length >= 4 ? mine : STARTER_SOUNDS()
+}
+
+/** Sounds to play with that have pictures. */
+export function playMatchable(p: Profile): SoundCard[] {
+  return playSounds(p).filter((s) => picturesWithSound(s.id, s.position).length > 0)
+}
+
+/** Words to read: the child's own, or simple starter words if they can read fewer than 3. */
+export function playWords(p: Profile): BlendWord[] {
+  const mine = unlockedWords(p)
+  return mine.length >= 3 ? mine : STARTER_WORDS()
+}
+
 /** Pictures whose first sound is among the given ids (used as distractors). */
 export function picturesStartingWith(ids: string[]): Picture[] {
   const set = new Set(ids)
@@ -69,7 +93,7 @@ export function traceItems(p: Profile, kind: TraceShape['kind']): TraceShape[] {
     return DIGITS.filter((d) => Number(d.label) <= max && d.label !== '0').concat(p.age >= 4 ? DIGITS.filter((d) => d.label === '0') : [])
   }
   // Letters: the child's unlocked single-letter sounds, else their name's first letter.
-  const fromSounds = unlockedSounds(p)
+  const fromSounds = playSounds(p)
     .map((s) => letterShape(s.grapheme))
     .filter((x): x is TraceShape => !!x)
   if (fromSounds.length) return dedupe(fromSounds)

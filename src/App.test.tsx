@@ -21,17 +21,18 @@ describe('app', () => {
     expect(screen.getByLabelText('Story Tree, coming soon')).toBeTruthy()
   })
 
-  it('opens every available game for each age without crashing', () => {
+  it('opens every game for every age and stage without crashing', () => {
     for (const [age, stage] of [[3, null], [4, null], [5, null], [4, 3], [5, 3]] as const) {
       const p = newProfile('Test', age, { colour: '#6cc04a', eyes: 2, horns: false, mouth: 'smile' })
       if (stage !== null) p.phonicsStage = stage
       localStorage.setItem('sprout:data:v1', JSON.stringify({ version: 1, profiles: [p] }))
-      for (const g of GAMES.filter((x) => x.available(p))) {
+      for (const g of GAMES) {
         render(<App />)
         fireEvent.click(screen.getByText('Test'))
         fireEvent.click(screen.getByLabelText(g.world === 'sound' ? 'Sound Garden' : g.world === 'number' ? 'Number Town' : g.world === 'mark' ? 'Mark Makers' : g.world === 'wiggle' ? 'Wiggle Room' : 'Feelings Forest'))
         fireEvent.click(screen.getByLabelText(g.title))
         expect(screen.getByLabelText('Home'), `${g.id} at age ${age}`).toBeTruthy()
+        expect(screen.queryByText(/unlock this game|Learn a few sounds first/), `${g.id} is playable at age ${age}`).toBeNull()
         cleanup()
       }
     }

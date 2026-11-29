@@ -10,7 +10,7 @@ import { useChild, useStore } from '../lib/store'
 import { SOUNDS, SOUND_BY_ID, type SoundCard } from '../data/sounds'
 import { CLEAR_PICTURES, RHYME_FAMILIES, SAFARI, picturesWithSound, spokenNoise, type Picture } from '../data/pictures'
 import { BLEND_WORDS, type BlendWord } from '../data/words'
-import { matchableSounds, pickPractice, soundSkill, soundsLike, unlockedSounds, unlockedWords } from '../lib/curriculum'
+import { pickPractice, playMatchable, playSounds, playWords, soundSkill, soundsLike, unlockedSounds } from '../lib/curriculum'
 import { cardState, optionCount } from '../lib/learner'
 import { pick, sample, shuffle } from '../lib/random'
 import { playSegmented, playSfx, playSound, say, sayAll, wait } from '../lib/speech'
@@ -25,7 +25,7 @@ const TUNE_IN_SOUNDS = ['s', 'm', 'n', 'f', 'sh', 'b', 'p', 'd']
 
 function practicePool(p: Profile): SoundCard[] {
   if (p.phonicsStage === 0) return SOUNDS.filter((s) => TUNE_IN_SOUNDS.includes(s.id))
-  return matchableSounds(p)
+  return playMatchable(p)
 }
 
 function distractorPictures(target: SoundCard, n: number, p: Profile): Picture[] {
@@ -111,7 +111,7 @@ export function PictureToSound({ onDone, onExit, rounds = 5 }: GameProps) {
   const p = useChild()
   const last = useRef<SoundCard | undefined>(undefined)
   const makeRound = useCallback((): ChoiceRound | null => {
-    const pool = matchableSounds(p)
+    const pool = playMatchable(p)
     const target = pickPractice(pool, (s) => soundSkill(s.id), p, last.current)
     if (!target) return null
     last.current = target
@@ -150,7 +150,7 @@ export function SoundToLetter({ onDone, onExit, rounds = 5, focus }: GameProps) 
   const makeRound = useCallback((): ChoiceRound | null => {
     // A focus like "b|d" practises a mixed-up pair: only those two are offered.
     const pair = focus?.includes('|') ? focus.split('|').map((id) => SOUND_BY_ID[id]).filter(Boolean) : null
-    const pool = pair ?? unlockedSounds(p)
+    const pool = pair ?? playSounds(p)
     const target = pair
       ? pair.length > 1 && last.current && Math.random() < 0.65 ? pair.find((x) => x !== last.current) : pick(pair)
       : (focus && SOUND_BY_ID[focus]) || pickPractice(pool, (s) => soundSkill(s.id), p, last.current)
@@ -241,7 +241,7 @@ export function RobotTalk({ onDone, onExit, rounds = 5 }: GameProps) {
 export function SoundTrain({ onDone, onExit, rounds = 5 }: GameProps) {
   const p = useChild()
   const { record } = useStore()
-  const words = useMemo(() => unlockedWords(p), [p.phonicsStage]) // eslint-disable-line react-hooks/exhaustive-deps
+  const words = useMemo(() => playWords(p), [p.phonicsStage]) // eslint-disable-line react-hooks/exhaustive-deps
   const [index, setIndex] = useState(0)
   const [word, setWord] = useState<BlendWord | undefined>(() => pick(words))
   const [heard, setHeard] = useState<number[]>([])
@@ -461,11 +461,13 @@ export function SoundCardView({ sound, onNext, auto = true }: { sound: SoundCard
 
 export function SoundDeck({ onExit }: GameProps) {
   const p = useChild()
-  const cards = p.phonicsStage === 0 ? [] : unlockedSounds(p)
+  // Before letters start, show the first sounds so the deck can still be explored.
+  const own = p.phonicsStage === 0 ? [] : unlockedSounds(p)
+  const cards = own.length ? own : playSounds(p)
   const [openId, setOpenId] = useState<string | null>(null)
 
   useEffect(() => {
-    void say(cards.length ? 'Here are your sound cards. Tap one!' : 'Play the listening games to earn your first sound cards!')
+    void say(own.length ? 'Here are your sound cards. Tap one!' : 'Here are the first sounds. Tap one!')
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = openId ? SOUND_BY_ID[openId] : null
