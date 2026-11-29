@@ -2882,3 +2882,27 @@ h3 {
     height: 12px;
   }
 }
+
+.say-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+@media (max-width: 600px) {
+  .say-controls .mic-btn {
+    width: 92px;
+    height: 92px;
+    font-size: 44px;
+  }
+  .judge-btn {
+    min-height: 72px;
+    padding: 8px 20px;
+    font-size: 32px;
+  }
+  .say-card {
+    padding: 14px 22px;
+  }
+}

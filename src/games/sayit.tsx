@@ -76,24 +76,17 @@ export function SaySound({ onDone, onExit, rounds = 5 }: GameProps) {
     return s
   }, [pool, p])
   const [sound, setSound] = useState(choose)
-  const [phase, setPhase] = useState<Phase>('model')
-  const [tries, setTries] = useState(0)
-  const clip = useRef<Blob | null>(null)
+  const [listening, setListening] = useState(false)
+  const [done, setDone] = useState(false)
+  const tries = useRef(0)
+  const busy = useRef(false)
 
-  const model = useCallback(async () => {
-    if (!sound) return
-    setPhase('model')
-    await say('Listen.')
-    await playSound(sound.id)
-    await wait(200)
-    await say(mic ? 'Now you say it! Tap the microphone.' : 'Now you say it, out loud!')
-    setPhase(mic ? 'ready' : 'judge')
-  }, [sound, mic])
-
+  // Each round just plays the sound; the buttons are there from the start.
   useEffect(() => {
-    const t = setTimeout(() => void model(), 300)
+    if (!sound) return
+    const t = setTimeout(() => void (index === 0 ? sayThenSound(sound.id) : playSound(sound.id)), 250)
     return () => clearTimeout(t)
-  }, [model])
+  }, [sound, index])
 
   if (!sound) {
     return (
@@ -104,37 +97,40 @@ export function SaySound({ onDone, onExit, rounds = 5 }: GameProps) {
   }
 
   const listen = async () => {
-    setPhase('listening')
-    clip.current = await rec()
-    if (clip.current) {
-      await say('That was you.')
-      await playBlob(clip.current)
-      await wait(300)
-      await say('This is me.')
+    if (listening) return
+    setListening(true)
+    const clip = await rec()
+    setListening(false)
+    if (clip) {
+      // The child's try, then the model, so they can hear the difference.
+      await playBlob(clip)
+      await wait(250)
       await playSound(sound.id)
-      await say('Did it sound the same?')
     }
-    setPhase('judge')
   }
 
-  const judge = async (right: boolean) => {
-    if (tries === 0) record(soundSkill(sound.id), right, false, 'say-sound')
-    if (!right) {
-      setTries((t) => t + 1)
-      void playSfx('tryagain')
-      await say("Let's try again.")
-      return model()
-    }
-    setPhase('done')
-    await cheer({ helped: tries > 0 })
+  const yes = async () => {
+    if (busy.current) return
+    busy.current = true
+    if (tries.current === 0) record(soundSkill(sound.id), true, false, 'say-sound')
+    setDone(true)
+    await cheer({ helped: tries.current > 0 })
+    busy.current = false
     if (index + 1 >= rounds) return onDone()
+    tries.current = 0
+    setDone(false)
     setIndex(index + 1)
-    setTries(0)
     setSound(choose())
   }
 
+  const again = () => {
+    if (tries.current === 0) record(soundSkill(sound.id), false, false, 'say-sound')
+    tries.current++
+    void playSound(sound.id)
+  }
+
   return (
-    <GameFrame title="Say the Sound" emoji="🎤" onExit={onExit} onReplay={() => void model()} round={index} rounds={rounds}>
+    <GameFrame title="Say the Sound" emoji="🎤" onExit={onExit} onReplay={() => void playSound(sound.id)} round={index} rounds={rounds}>
       <div className="say-card">
         <button className="sc-grapheme" onClick={() => void playSound(sound.id)} aria-label={`Hear ${sound.grapheme}`}>
           {sound.grapheme}
@@ -142,17 +138,20 @@ export function SaySound({ onDone, onExit, rounds = 5 }: GameProps) {
         <span className="pic pic-big">
           <Pic e={sound.emoji} label={sound.keyword} />
         </span>
-        {phase === 'done' && <Burst />}
+        {done && <Burst />}
       </div>
-      {mic && phase !== 'judge' && phase !== 'done' && <MicButton phase={phase} level={level} onPress={() => void listen()} label="Record me saying it" />}
-      {phase === 'judge' && (
-        <>
-          {!mic && <p className="grown-up-note">Grown-up: did it sound right?</p>}
-          <JudgeButtons onYes={() => void judge(true)} onAgain={() => void judge(false)} />
-        </>
-      )}
+      <div className="say-controls">
+        {mic && <MicButton phase={listening ? 'listening' : 'ready'} level={level} onPress={() => void listen()} label="Record me saying it" />}
+        <JudgeButtons onYes={() => void yes()} onAgain={again} />
+      </div>
+      <p className="grown-up-note">{mic ? 'Say it, or record it with 🎤. Tap 👍 when it sounds right.' : 'Say it out loud. Grown-up: tap 👍 when it sounds right.'}</p>
     </GameFrame>
   )
+}
+
+async function sayThenSound(id: string) {
+  await say('Say the sound after me.')
+  await playSound(id)
 }
 
 // ---------------------------------------------------------------------------
@@ -175,9 +174,15 @@ export function ReadAloud({ onDone, onExit, rounds = 5 }: GameProps) {
   const [tries, setTries] = useState(0)
 
   const intro = useCallback(() => say(mic || auto ? 'Read the word to me. Tap the microphone.' : 'Read the word out loud.'), [mic, auto])
+  // Explain once; after that each new word just appears with the buttons ready.
+  const introduced = useRef(false)
   useEffect(() => {
     setPhase(mic || auto ? 'ready' : 'judge')
-    const t = setTimeout(() => void intro(), 300)
+    if (introduced.current) return
+    const t = setTimeout(() => {
+      introduced.current = true
+      void intro()
+    }, 300)
     return () => clearTimeout(t)
   }, [word, intro, mic, auto])
 
@@ -245,13 +250,13 @@ export function ReadAloud({ onDone, onExit, rounds = 5 }: GameProps) {
           <Burst />
         </span>
       )}
-      {(mic || auto) && (phase === 'ready' || phase === 'listening') && <MicButton phase={phase} level={level} onPress={() => void listen()} label="Read it to me" />}
-      {phase === 'judge' && (
-        <>
-          {!auto && <p className="grown-up-note">Grown-up: did they read “{word.word}”?</p>}
+      {phase !== 'done' && (
+        <div className="say-controls">
+          {(mic || auto) && <MicButton phase={phase === 'listening' ? 'listening' : 'ready'} level={level} onPress={() => void listen()} label="Read it to me" />}
           <JudgeButtons onYes={() => void judge(true)} onAgain={() => void judge(false)} />
-        </>
+        </div>
       )}
+      {phase !== 'done' && <p className="grown-up-note">Grown-up: tap 👍 if they read “{word.word}”.</p>}
     </GameFrame>
   )
 }
