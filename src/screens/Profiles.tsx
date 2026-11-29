@@ -2,12 +2,19 @@ import { useState } from 'react'
 import { Monster } from '../components/Monster'
 import { GrownUpGate } from '../components/GrownUpGate'
 import { useStore } from '../lib/store'
-import { MAX_PROFILES, MONSTER_COLOURS, newProfile, type Age, type MonsterLook } from '../lib/profile'
+import { MAX_PROFILES, MONSTER_COLOURS, demoProfile, newProfile, type Age, type MonsterLook } from '../lib/profile'
 import { say } from '../lib/speech'
 
 export function ProfilePicker({ onPicked, onCreate }: { onPicked: () => void; onCreate: () => void }) {
-  const { data, selectProfile } = useStore()
+  const { data, selectProfile, addProfile } = useStore()
   const [gate, setGate] = useState(false)
+  const tryDemo = () => {
+    const p = demoProfile()
+    addProfile(p)
+    selectProfile(p.id)
+    void say('Hello! Welcome to Sprout.')
+    onPicked()
+  }
 
   if (data.profiles.length === 0) {
     return (
@@ -15,9 +22,15 @@ export function ProfilePicker({ onPicked, onCreate }: { onPicked: () => void; on
         <h1 className="logo">🌱 Sprout</h1>
         <p className="lead">Phonics, numbers and mark making for ages 3 to 5.</p>
         <p className="small">For grown-ups: set up a profile for your child to begin. Everything stays on this device.</p>
-        <button className="big-btn" onClick={onCreate}>
-          ➕ Set up a child
-        </button>
+        <div className="row-btns">
+          <button className="big-btn" onClick={onCreate}>
+            ➕ Set up a child
+          </button>
+          <button className="big-btn alt" onClick={tryDemo}>
+            👀 Try the demo
+          </button>
+        </div>
+        <p className="small">The demo is a 5-year-old who already knows a few sounds. Turn your sound on: everything is spoken.</p>
       </div>
     )
   }

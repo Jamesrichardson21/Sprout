@@ -84,6 +84,32 @@ export function newProfile(name: string, age: Age, monster: MonsterLook): Profil
   }
 }
 
+/**
+ * A ready-made 5-year-old with some sounds learned, so visitors can see the
+ * later games (sound deck, Sound Train, letter tracing) straight away.
+ */
+export function demoProfile(): Profile {
+  const p = newProfile('Demo', 5, { colour: '#4aa3df', eyes: 2, horns: true, mouth: 'grin' })
+  const now = Date.now()
+  const day = 864e5
+  const skill = (score: number, mastered: boolean) => ({
+    score,
+    attempts: 6,
+    correct: 5,
+    lastSeen: now - day,
+    nextReview: now + day,
+    intervalIdx: 1,
+    days: mastered ? ['d1', 'd2'] : ['d1'],
+    games: mastered ? ['sound-to-letter', 'sound-to-picture'] : ['sound-to-letter'],
+  })
+  const skills: Profile['skills'] = {}
+  for (const id of ['s', 'a', 't', 'p', 'i', 'n']) skills[`sound:${id}`] = skill(0.85, true)
+  for (const id of ['m', 'd', 'g', 'o', 'c', 'k']) skills[`sound:${id}`] = skill(0.65, false)
+  skills['sound:ck'] = skill(0.3, false)
+  skills['math:count'] = skill(0.65, false)
+  return { ...p, id: 'demo', skills, stickers: 3, sessionsCompleted: 2 }
+}
+
 export function loadData(): AppData {
   try {
     const raw = localStorage.getItem(KEY)

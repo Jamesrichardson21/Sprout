@@ -4,11 +4,14 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // Relative base so the built app works from any folder or static host.
-export default defineConfig({
+// `--mode demo` builds a hosted demo without the service worker (for sandboxed
+// hosts such as a claude.ai artifact, where service workers are not allowed).
+export default defineConfig(({ mode }) => ({
   base: './',
+  build: mode === 'demo' ? { outDir: 'dist-demo' } : undefined,
   plugins: [
     react(),
-    VitePWA({
+    mode !== 'demo' && VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icon.svg'],
       manifest: {
@@ -28,4 +31,4 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
   },
-})
+}))

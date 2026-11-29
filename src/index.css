@@ -1,5 +1,5 @@
-@import '@fontsource/andika/400.css';
-@import '@fontsource/andika/700.css';
+@import '@fontsource/andika/latin-400.css';
+@import '@fontsource/andika/latin-700.css';
 
 /* Andika is designed for early readers: single-storey a and g, clear letter shapes. */
 :root {
