@@ -81,7 +81,7 @@ export function ChoiceGame({ game, title, emoji, rounds, makeRound, onDone, onEx
     if (!round || busy.current || solved) return
     const right = id === round.answer
     if (!recorded.current) {
-      record(round.skill, right, false, game)
+      record(round.skill, right, false, game, right ? undefined : { answer: round.answer, chosen: id })
       recorded.current = true
     }
     if (right) {

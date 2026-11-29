@@ -146,14 +146,20 @@ export function SoundToLetter({ onDone, onExit, rounds = 5, focus }: GameProps) 
   const p = useChild()
   const last = useRef<SoundCard | undefined>(undefined)
   const makeRound = useCallback((): ChoiceRound | null => {
-    const pool = unlockedSounds(p)
-    const target = (focus && SOUND_BY_ID[focus]) || pickPractice(pool, (s) => soundSkill(s.id), p, last.current)
+    // A focus like "b|d" practises a mixed-up pair: only those two are offered.
+    const pair = focus?.includes('|') ? focus.split('|').map((id) => SOUND_BY_ID[id]).filter(Boolean) : null
+    const pool = pair ?? unlockedSounds(p)
+    const target = pair
+      ? pair.length > 1 && last.current && Math.random() < 0.65 ? pair.find((x) => x !== last.current) : pick(pair)
+      : (focus && SOUND_BY_ID[focus]) || pickPractice(pool, (s) => soundSkill(s.id), p, last.current)
     if (!target) return null
     last.current = target
     const n = optionCount(p.age, p.skills[soundSkill(target.id)]?.score ?? 0)
     const like = new Set(soundsLike(target.id))
     const seen = new Set<string>()
-    const others = shuffle(pool.filter((s) => !like.has(s.id) && s.grapheme !== target.grapheme)).filter((s) => (seen.has(s.grapheme) ? false : (seen.add(s.grapheme), true))).slice(0, n - 1)
+    const others = pair
+      ? pair.filter((x) => x !== target)
+      : shuffle(pool.filter((s) => !like.has(s.id) && s.grapheme !== target.grapheme)).filter((s) => (seen.has(s.grapheme) ? false : (seen.add(s.grapheme), true))).slice(0, n - 1)
     return {
       skill: soundSkill(target.id),
       answer: target.id,

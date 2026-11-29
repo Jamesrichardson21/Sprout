@@ -7,6 +7,8 @@ import { cardState, localDate, type CardState } from '../lib/learner'
 import { currentSet, soundSkill } from '../lib/curriculum'
 import { loadGallery, type Profile, type Settings } from '../lib/profile'
 import { HOW_TO_HELP, TALK_TOGETHER } from '../data/missions'
+import { analyse } from '../lib/insights'
+import { FocusAreas } from './Focus'
 
 const STATE_COLOUR: Record<CardState, string> = { new: '#e9e4d8', learning: '#ffd98a', known: '#a8dd9b', mastered: '#3f8f5b' }
 const STATE_TEXT: Record<CardState, string> = { new: 'Not started', learning: 'Learning', known: 'Known', mastered: 'Mastered' }
@@ -27,22 +29,26 @@ const OTHER_SKILLS: { id: string; label: string; world: string }[] = [
   { id: 'feel:faces', label: 'Naming feelings', world: 'Feelings Forest' },
 ]
 
-type Tab = 'progress' | 'settings' | 'children'
+type Tab = 'progress' | 'focus' | 'settings' | 'children'
 
-export function ParentArea({ onExit, onAddChild }: { onExit: () => void; onAddChild: () => void }) {
+const TAB_LABEL: Record<Tab, string> = { progress: 'Progress', focus: 'Focus areas', settings: 'Settings', children: 'Children' }
+
+export function ParentArea({ onExit, onAddChild, onPractice }: { onExit: () => void; onAddChild: () => void; onPractice: (childId: string, items: string[]) => void }) {
   const { data, profile } = useStore()
   const [tab, setTab] = useState<Tab>('progress')
   const [childId, setChildId] = useState(profile?.id ?? data.profiles[0]?.id)
   const child = data.profiles.find((p) => p.id === childId) ?? data.profiles[0]
+  const flagged = useMemo(() => (child ? analyse(child).needsWork.length : 0), [child])
 
   return (
     <div className="screen parent">
       <header className="parent-bar">
         <h1>Grown-ups</h1>
         <nav className="tabs" role="tablist">
-          {(['progress', 'settings', 'children'] as Tab[]).map((t) => (
+          {(['progress', 'focus', 'settings', 'children'] as Tab[]).map((t) => (
             <button key={t} role="tab" aria-selected={tab === t} className={`tab ${tab === t ? 'tab-on' : ''}`} onClick={() => setTab(t)}>
-              {t === 'progress' ? 'Progress' : t === 'settings' ? 'Settings' : 'Children'}
+              {TAB_LABEL[t]}
+              {t === 'focus' && flagged > 0 && <span className="badge">{flagged}</span>}
             </button>
           ))}
         </nav>
@@ -60,7 +66,8 @@ export function ParentArea({ onExit, onAddChild }: { onExit: () => void; onAddCh
         </div>
       )}
       <div className="parent-body">
-        {tab === 'progress' && child && <Progress p={child} />}
+        {tab === 'progress' && child && <Progress p={child} flagged={flagged} onFocus={() => setTab('focus')} />}
+        {tab === 'focus' && child && <FocusAreas p={child} onPractice={(items) => onPractice(child.id, items)} />}
         {tab === 'settings' && child && <SettingsPanel p={child} />}
         {tab === 'children' && <Children onAddChild={onAddChild} />}
       </div>
@@ -68,7 +75,7 @@ export function ParentArea({ onExit, onAddChild }: { onExit: () => void; onAddCh
   )
 }
 
-function Progress({ p }: { p: Profile }) {
+function Progress({ p, flagged, onFocus }: { p: Profile; flagged: number; onFocus: () => void }) {
   const today = localDate(Date.now())
   const week = Array.from({ length: 7 }, (_, i) => localDate(Date.now() - i * 864e5)).reduce((t, d) => t + (p.usage[d] ?? 0), 0)
   const known = SOUNDS.filter((s) => ['known', 'mastered'].includes(cardState(p.skills[soundSkill(s.id)])))
@@ -89,6 +96,13 @@ function Progress({ p }: { p: Profile }) {
               ? `${p.name} is on Tune In: listening, rhyme and robot-talk games before letters.`
               : `${p.name} knows ${known.length} sound${known.length === 1 ? '' : 's'}${learning.length ? ` and is learning ${learning.slice(0, 4).map((s) => s.grapheme).join(', ')}` : ''}. Working on set ${set} of ${MAX_SET}.`}
           </p>
+          {flagged > 0 && (
+            <p>
+              <button className="link-btn inline" onClick={onFocus}>
+                {flagged} area{flagged === 1 ? '' : 's'} to work on, with ideas to help →
+              </button>
+            </p>
+          )}
           <p className="small">
             Played {Math.round(p.usage[today] ?? 0)} min today · {Math.round(week)} min this week · {p.sessionsCompleted} paths completed · ⭐ {p.stickers}
           </p>

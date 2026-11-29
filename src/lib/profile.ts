@@ -37,6 +37,18 @@ export interface Profile {
   sessionsCompleted: number
   settings: Settings
   created: number
+  /** answers and right answers per local date (for the progress charts) */
+  daily?: Record<string, { answers: number; correct: number }>
+  /** how often two sounds were mixed up, keyed "b|d" (sorted) */
+  confusions?: Record<string, number>
+  /** skills a grown-up asked Today's Path to include */
+  focus?: string[]
+}
+
+export const MAX_FOCUS = 3
+
+export function confusionKey(a: string, b: string): string {
+  return [a, b].sort().join('|')
 }
 
 export interface Drawing {
@@ -92,22 +104,40 @@ export function demoProfile(): Profile {
   const p = newProfile('Demo', 5, { colour: '#4aa3df', eyes: 2, horns: true, mouth: 'grin' })
   const now = Date.now()
   const day = 864e5
-  const skill = (score: number, mastered: boolean) => ({
+  const skill = (score: number, mastered: boolean, recent: number[]) => ({
     score,
-    attempts: 6,
-    correct: 5,
+    attempts: Math.max(6, recent.length),
+    correct: Math.round(recent.filter((r) => r > 0).length),
     lastSeen: now - day,
     nextReview: now + day,
     intervalIdx: 1,
     days: mastered ? ['d1', 'd2'] : ['d1'],
     games: mastered ? ['sound-to-letter', 'sound-to-picture'] : ['sound-to-letter'],
+    recent,
   })
+  const good = [1, 1, 1, 1, 0.5, 1, 1]
   const skills: Profile['skills'] = {}
-  for (const id of ['s', 'a', 't', 'p', 'i', 'n']) skills[`sound:${id}`] = skill(0.85, true)
-  for (const id of ['m', 'd', 'g', 'o', 'c', 'k']) skills[`sound:${id}`] = skill(0.65, false)
-  skills['sound:ck'] = skill(0.3, false)
-  skills['math:count'] = skill(0.65, false)
-  return { ...p, id: 'demo', skills, stickers: 3, sessionsCompleted: 2 }
+  for (const id of ['s', 'a', 't', 'p', 'i', 'n']) skills[`sound:${id}`] = skill(0.85, true, good)
+  for (const id of ['m', 'o', 'c', 'k']) skills[`sound:${id}`] = skill(0.65, false, [1, 0, 1, 1, 1])
+  // A few things the demo child finds tricky, so the Focus areas tab has content.
+  skills['sound:d'] = skill(0.35, false, [1, 0, 0, 1, 0, 0.5, 0])
+  skills['sound:g'] = skill(0.4, false, [0, 1, 0, 0.5, 1, 0])
+  skills['sound:ck'] = skill(0.3, false, [0, 1])
+  skills['math:count'] = skill(0.8, true, good)
+  skills['math:subitise'] = skill(0.4, false, [1, 0, 0, 1, 0, 0])
+  skills['math:compare'] = skill(0.85, true, good)
+  skills['trace:letter-a'] = skill(0.45, false, [0.5, 0.5, 1, 0.5, 0.5])
+  skills['trace:picture-house'] = skill(0.8, false, [1, 1, 1, 0.5])
+  skills['tunein:rhyme'] = skill(0.85, true, good)
+  const usage: Profile['usage'] = {}
+  const daily: NonNullable<Profile['daily']> = {}
+  for (const [ago, minutes, answers, correct] of [[1, 12, 30, 22], [2, 9, 22, 15], [4, 14, 34, 24], [6, 10, 25, 16], [8, 8, 20, 12], [9, 11, 26, 15], [12, 6, 14, 8]]) {
+    const date = new Date(now - ago * day)
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+    usage[key] = minutes
+    daily[key] = { answers, correct }
+  }
+  return { ...p, id: 'demo', skills, usage, daily, confusions: { 'd|g': 3, 'm|n': 2 }, stickers: 6, sessionsCompleted: 5 }
 }
 
 export function loadData(): AppData {

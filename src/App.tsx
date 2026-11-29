@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { StoreProvider, useStore } from './lib/store'
 import { CreateProfile, ProfilePicker } from './screens/Profiles'
 import { BreakTime, Home, WellDone, WorldScreen } from './screens/Home'
-import { Session } from './screens/Session'
+import { Session, buildPractice } from './screens/Session'
 import { ParentArea } from './screens/Parent'
 import { GAME_BY_ID, type WorldId } from './games/registry'
 import { stop } from './lib/speech'
@@ -17,11 +17,12 @@ type Screen =
   | { name: 'done'; gameId: string; world: WorldId }
   | { name: 'session' }
   | { name: 'parent' }
+  | { name: 'practice'; items: string[]; run: number }
 
-const PLAYING = new Set(['game', 'session', 'world', 'done'])
+const PLAYING = new Set(['game', 'session', 'world', 'done', 'practice'])
 
 function Shell() {
-  const { profile, addMinutes, minutesToday } = useStore()
+  const { profile, addMinutes, minutesToday, selectProfile, data } = useStore()
   const [screen, setScreen] = useState<Screen>({ name: 'profiles' })
 
   // Count play time in 30-second steps while a child is actively playing.
@@ -47,7 +48,16 @@ function Shell() {
     case 'create':
       return <CreateProfile onDone={() => go({ name: 'home' })} onCancel={() => go(screen.back)} />
     case 'parent':
-      return <ParentArea onExit={() => go({ name: 'home' })} onAddChild={() => go({ name: 'create', back: { name: 'parent' } })} />
+      return (
+        <ParentArea
+          onExit={() => go(profile ? { name: 'home' } : { name: 'profiles' })}
+          onAddChild={() => go({ name: 'create', back: { name: 'parent' } })}
+          onPractice={(childId, items) => {
+            selectProfile(childId)
+            go({ name: 'practice', items, run: Date.now() })
+          }}
+        />
+      )
     default:
       break
   }
@@ -74,6 +84,10 @@ function Shell() {
       return <WellDone onAgain={() => go({ name: 'game', gameId: screen.gameId, world: screen.world, run: Date.now() })} onHome={() => go({ name: 'world', world: screen.world })} />
     case 'session':
       return <Session onExit={() => go({ name: 'home' })} />
+    case 'practice': {
+      const child = data.profiles.find((x) => x.id === profile?.id)
+      return child ? <Session key={screen.run} plan={buildPractice(child, screen.items)} onExit={() => go({ name: 'home' })} /> : null
+    }
   }
 }
 

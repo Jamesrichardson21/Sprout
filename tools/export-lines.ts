@@ -15,7 +15,7 @@ function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
     const p = join(dir, f)
     if (statSync(p).isDirectory()) return files(p)
-    return /\.tsx?$/.test(f) && !/\.test\./.test(f) && !p.includes('/data/') && !p.includes('/audio/') && !/Parent|GrownUpGate/.test(p) ? [p] : []
+    return /\.tsx?$/.test(f) && !/\.test\./.test(f) && !p.includes('/data/') && !p.includes('/audio/') && !/Parent|GrownUpGate|Focus|skills|insights/.test(p) ? [p] : []
   })
 }
 

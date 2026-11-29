@@ -13,13 +13,25 @@ import { playSfx, say, sayAll } from '../lib/speech'
 import { MISSIONS } from '../data/missions'
 import type { Profile } from '../lib/profile'
 import { SOUND_BY_ID } from '../data/sounds'
+import { mixUpPractice, skillInfo } from '../lib/skills'
 
-type Step =
-  | { kind: 'hello' }
+export type Step =
+  | { kind: 'hello'; practice?: boolean }
   | { kind: 'learn'; soundId: string }
   | { kind: 'game'; gameId: string; rounds: number; focus?: string }
-  | { kind: 'trace'; traceKind: ReturnType<typeof sessionTraceKind>; rounds: number }
+  | { kind: 'trace'; traceKind: ReturnType<typeof sessionTraceKind>; rounds: number; focus?: string }
   | { kind: 'bye' }
+
+/** On-screen practice for one focus item: a skill id, or "mix:b|d" for a mixed-up pair. */
+export function practiceFor(p: Profile, item: string): Step[] {
+  if (item.startsWith('mix:')) return mixUpPractice(item.slice(4))
+  return skillInfo(item)?.practice(p) ?? []
+}
+
+/** A short extra-practice session a grown-up starts from the Focus areas tab. */
+export function buildPractice(p: Profile, items: string[]): Step[] {
+  return [{ kind: 'hello', practice: true }, ...items.flatMap((item) => practiceFor(p, item)), { kind: 'bye' }]
+}
 
 export function buildSession(p: Profile): Step[] {
   const steps: Step[] = [{ kind: 'hello' }]
@@ -37,6 +49,9 @@ export function buildSession(p: Profile): Step[] {
       steps.push({ kind: 'game', gameId: 'sound-to-picture', rounds: 3, focus: sound.id })
     }
   }
+  // A focus area chosen by a grown-up: one practice game, rotating each day.
+  const focus = (p.focus ?? []).filter((f) => practiceFor(p, f).length > 0)
+  if (focus.length) steps.push(practiceFor(p, focus[p.sessionsCompleted % focus.length])[0])
   steps.push({ kind: 'game', gameId: odd ? 'flash-peek' : 'count-critters', rounds: 3 })
   if (mins >= 15) steps.push({ kind: 'trace', traceKind: sessionTraceKind(p.phonicsStage, p.age), rounds: 2 })
   steps.push({ kind: 'game', gameId: 'wiggle', rounds: mins >= 15 ? 3 : 2 })
@@ -45,10 +60,10 @@ export function buildSession(p: Profile): Step[] {
   return steps
 }
 
-export function Session({ onExit }: { onExit: () => void }) {
+export function Session({ onExit, plan }: { onExit: () => void; plan?: Step[] }) {
   const p = useChild()
   const { updateProfile } = useStore()
-  const steps = useMemo(() => buildSession(p), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const steps = useMemo(() => plan ?? buildSession(p), []) // eslint-disable-line react-hooks/exhaustive-deps
   const [i, setI] = useState(0)
   const next = () => setI((k) => Math.min(k + 1, steps.length - 1))
   const step = steps[i]
@@ -69,7 +84,7 @@ export function Session({ onExit }: { onExit: () => void }) {
   let body
   switch (step.kind) {
     case 'hello':
-      body = <Hello onNext={next} />
+      body = <Hello onNext={next} practice={step.practice} />
       break
     case 'learn':
       body = (
@@ -85,7 +100,7 @@ export function Session({ onExit }: { onExit: () => void }) {
       break
     }
     case 'trace':
-      body = <TraceGame key={i} kind={step.traceKind} rounds={step.rounds} onDone={next} onExit={onExit} />
+      body = <TraceGame key={i} kind={step.traceKind} rounds={step.rounds} focus={step.focus} onDone={next} onExit={onExit} />
       break
     case 'bye':
       body = <Bye onDone={finish} />
@@ -106,13 +121,14 @@ function Skip({ onSkip }: { onSkip: () => void }) {
   return null
 }
 
-function Hello({ onNext }: { onNext: () => void }) {
+function Hello({ onNext, practice }: { onNext: () => void; practice?: boolean }) {
   const p = useChild()
-  const sound = p.phonicsStage > 0 ? nextNewSound(p) : undefined
+  const sound = p.phonicsStage > 0 && !practice ? nextNewSound(p) : undefined
   useEffect(() => {
-    const t = setTimeout(() => void sayAll(['Hello', p.name, "Let's go on today's path.", 'Tap the arrow when you are ready.']), 300)
+    const plan = practice ? "Let's do some extra practice together." : "Let's go on today's path."
+    const t = setTimeout(() => void sayAll(['Hello', p.name, plan, 'Tap the arrow when you are ready.']), 300)
     return () => clearTimeout(t)
-  }, [p.name])
+  }, [p.name, practice])
   return (
     <div className="screen well-done">
       <Monster look={p.monster} size={200} mood="cheer" />

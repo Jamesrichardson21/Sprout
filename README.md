@@ -43,6 +43,7 @@ Best on a tablet in landscape. Add to home screen to install it. After the first
 
 Behind a written-number gate that pre-readers can't pass:
 
+- **Focus areas:** this week at a glance (minutes, days played, answers, % right first time compared with last week) and a 14-day activity chart. Below that are the areas to work on, each in plain English with the evidence ("2 of the last 7 answers right first time"). Each one has **Practise now** (a short targeted session for the child), **Add to Today's Path** (up to 3 areas, one practice game a day, taking turns) and an at-home idea. There's also a list of **sounds that get mixed up** (e.g. d ↔ g) with pair practice, and a "going well" list. An area is flagged when fewer than 6 in 10 recent answers were right first time (after at least 4 tries), or when a skill hasn't settled after 12 tries. The logic lives in `src/lib/insights.ts` and `src/lib/skills.ts`.
 - **Progress:** sound card tracker for all 12 sets, a skills table, Mark Makers stats and the child's drawings, a school-ready checklist based on the end-of-Reception goals, a daily Talk Together prompt and short "how to help" tips.
 - **Settings:** session length, daily limit (shows a "time for a break" screen when reached), phonics stage, UK or US voice, sound on or off, left-handed mode, reduced motion.
 - **Children:** up to 6 profiles, delete with confirmation, and export all data as JSON.

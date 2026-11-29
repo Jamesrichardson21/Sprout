@@ -13,7 +13,11 @@ export interface SkillState {
   days: string[]
   /** games in which the child answered correctly unaided */
   games: string[]
+  /** last 10 results, newest last: 1 = right, 0.5 = right with help, 0 = not yet */
+  recent?: number[]
 }
+
+export const RECENT_WINDOW = 10
 
 export interface Answer {
   correct: boolean
@@ -49,6 +53,7 @@ export function recordAnswer(prev: SkillState | undefined, a: Answer): SkillStat
   s.score = clamp(s.score + ALPHA * (target - s.score))
   s.attempts += 1
   if (a.correct) s.correct += 1
+  s.recent = [...(prev?.recent ?? []), a.correct ? (a.hinted ? 0.5 : 1) : 0].slice(-RECENT_WINDOW)
   const wasDue = s.nextReview <= a.now
   s.lastSeen = a.now
 

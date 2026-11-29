@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { loadData, saveData, deleteGallery, type AppData, type Profile } from './profile'
+import { loadData, saveData, deleteGallery, confusionKey, type AppData, type Profile } from './profile'
+import { SOUND_BY_ID } from '../data/sounds'
 import { recordAnswer, localDate } from './learner'
 import { currentSet, readyForStage1 } from './curriculum'
 import { setAccent, setMuted } from './speech'
@@ -12,7 +13,7 @@ interface Store {
   updateProfile: (id: string, fn: (p: Profile) => Profile) => void
   deleteProfile: (id: string) => void
   /** Log one answer for the active child. */
-  record: (skill: string, correct: boolean, hinted: boolean, game: string) => void
+  record: (skill: string, correct: boolean, hinted: boolean, game: string, mixUp?: { answer: string; chosen: string }) => void
   addMinutes: (minutes: number) => void
   minutesToday: () => number
 }
@@ -40,11 +41,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const record = useCallback(
-    (skill: string, correct: boolean, hinted: boolean, game: string) => {
+    (skill: string, correct: boolean, hinted: boolean, game: string, mixUp?: { answer: string; chosen: string }) => {
       if (!activeId) return
       updateProfile(activeId, (p) => {
-        const skills = { ...p.skills, [skill]: recordAnswer(p.skills[skill], { correct, hinted, game, now: Date.now() }) }
-        let next: Profile = { ...p, skills }
+        const now = Date.now()
+        const skills = { ...p.skills, [skill]: recordAnswer(p.skills[skill], { correct, hinted, game, now }) }
+        const day = localDate(now)
+        const today = p.daily?.[day] ?? { answers: 0, correct: 0 }
+        const daily = { ...p.daily, [day]: { answers: today.answers + 1, correct: today.correct + (correct ? 1 : 0) } }
+        let confusions = p.confusions
+        // Two different sounds mixed up (e.g. picked b when the answer was d).
+        if (!correct && mixUp && mixUp.answer !== mixUp.chosen && SOUND_BY_ID[mixUp.answer] && SOUND_BY_ID[mixUp.chosen]) {
+          const key = confusionKey(mixUp.answer, mixUp.chosen)
+          confusions = { ...confusions, [key]: (confusions?.[key] ?? 0) + 1 }
+        }
+        let next: Profile = { ...p, skills, daily, confusions }
         if (next.phonicsStage === 0 && readyForStage1(next)) next = { ...next, phonicsStage: 1 }
         if (next.phonicsStage === 1 && currentSet(next) > 5) next = { ...next, phonicsStage: 2 }
         return next
