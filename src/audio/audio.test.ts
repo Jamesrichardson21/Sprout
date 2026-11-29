@@ -11,7 +11,7 @@ describe('audio lines', () => {
 
   it('records the templated lines the games speak', () => {
     const keys = new Set(dataLines().map(norm))
-    for (const line of ['Which face is happy?', 'three and two make five', 'How many more to make ten?', "It's a heart!", 'The cow says moo, moo', 'as in snake'])
+    for (const line of ['Which face is happy?', 'three and two make five', 'How many more to make ten?', "It's a heart!", 'The cow says moo, moo!', 'as in snake'])
       expect(keys.has(norm(line)), line).toBe(true)
   })
 

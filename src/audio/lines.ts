@@ -5,7 +5,7 @@
 // then to the device voice.
 
 import { SOUNDS } from '../data/sounds'
-import { PICTURES, RHYME_FAMILIES, SAFARI } from '../data/pictures'
+import { PICTURES, RHYME_FAMILIES, SAFARI, spokenNoise } from '../data/pictures'
 import { BLEND_WORDS } from '../data/words'
 import { ALL_SHAPES } from '../data/tracing'
 import { PRAISE, TRY_AGAIN } from '../lib/random'
@@ -48,7 +48,10 @@ export function dataLines(): string[] {
   for (const p of PICTURES) add(p.word)
   for (const w of BLEND_WORDS) add(w.word)
   for (const fam of RHYME_FAMILIES) for (const c of fam) add(c.word)
-  for (const s of SAFARI) add(s.thing, `The ${s.thing} says ${s.noise}`, s.noise)
+  for (const s of SAFARI) {
+    const n = spokenNoise(s)
+    add(s.thing, `Who says ${n}?`, `The ${s.thing} says ${n}!`, n)
+  }
   for (const f of FEELING_IDS) add(`Which face is ${f}?`, `That face looks ${f}. It's OK to feel ${f}.`)
   for (const t of WORLD_TITLES) add(`${t} is coming soon!`, `${t}. Pick a game!`)
   for (const s of ALL_SHAPES) {

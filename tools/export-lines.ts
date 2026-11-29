@@ -7,7 +7,6 @@ import { join } from 'node:path'
 import { dataLines } from '../src/audio/lines'
 import { norm } from '../src/audio/norm'
 import { SOUNDS } from '../src/data/sounds'
-import { SAFARI } from '../src/data/pictures'
 import { PHONEME_IPA } from './phonemes'
 
 const SRC = join(import.meta.dirname, '..', 'src')
@@ -44,15 +43,15 @@ const addLine = (text: string) => {
 }
 for (const t of [...dataLines(), ...codeLines()]) addLine(t)
 // Every single word on its own, so unexpected sentences can still be spoken.
-for (const key of [...lines.keys()]) for (const w of key.split(' ')) addLine(w)
+// (skip vowel-less letter strings like "sss" or "shh", which a voice spells out)
+for (const key of [...lines.keys()]) for (const w of key.split(' ')) if (/[aeiouy]/.test(w)) addLine(w)
 
 for (const s of SOUNDS) if (!PHONEME_IPA[s.id]) throw new Error(`No IPA for sound ${s.id}`)
 
 const out = {
   lines: [...lines.entries()].map(([key, text]) => ({ key, text })),
   phonemes: SOUNDS.map((s) => ({ key: `phoneme:${s.id}`, ipa: PHONEME_IPA[s.id], stretchy: s.stretchy && !PHONEME_IPA[s.id].includes('ˈ') })),
-  safari: SAFARI.map((s) => s.thing),
 }
 mkdirSync(join(import.meta.dirname, 'out'), { recursive: true })
 writeFileSync(join(import.meta.dirname, 'out', 'lines.json'), JSON.stringify(out, null, 1))
-console.log(`${out.lines.length} lines, ${out.phonemes.length} phonemes, ${out.safari.length} safari sounds`)
+console.log(`${out.lines.length} lines, ${out.phonemes.length} phonemes`)

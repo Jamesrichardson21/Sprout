@@ -6,12 +6,12 @@ import { GameFrame } from '../components/GameFrame'
 import { Burst } from '../components/Burst'
 import { useChild, useStore } from '../lib/store'
 import { SOUNDS, SOUND_BY_ID, type SoundCard } from '../data/sounds'
-import { CLEAR_PICTURES, RHYME_FAMILIES, SAFARI, picturesWithSound, type Picture } from '../data/pictures'
+import { CLEAR_PICTURES, RHYME_FAMILIES, SAFARI, picturesWithSound, spokenNoise, type Picture } from '../data/pictures'
 import { BLEND_WORDS, type BlendWord } from '../data/words'
 import { matchableSounds, pickPractice, soundSkill, soundsLike, unlockedSounds, unlockedWords } from '../lib/curriculum'
 import { cardState, optionCount } from '../lib/learner'
 import { pick, sample, shuffle, PRAISE } from '../lib/random'
-import { playSegmented, playSfx, playSound, say, sayAll, wait, type Sfx } from '../lib/speech'
+import { playSegmented, playSfx, playSound, say, sayAll, wait } from '../lib/speech'
 import type { Profile } from '../lib/profile'
 import type { GameProps } from './types'
 import { spokenAction } from '../audio/lines'
@@ -53,20 +53,13 @@ export function SoundSafari({ onDone, onExit, rounds = 5 }: GameProps) {
         skill: 'tunein:safari',
         answer: target.thing,
         options: shuffle([target, ...others]).map((s) => ({ id: s.thing, label: s.thing, view: <Emoji e={s.emoji} /> })),
-        prompt: async () => {
-          await playSfx(target.sfx as Sfx)
-          await wait(200)
-          await say('Who makes this sound?')
-        },
+        prompt: () => say(`Who says ${spokenNoise(target)}?`),
         promptView: (
-          <button className="sound-bubble" onClick={() => void playSfx(target.sfx as Sfx)} aria-label="Hear the sound again">
+          <button className="sound-bubble" onClick={() => void say(`Who says ${spokenNoise(target)}?`)} aria-label="Hear it again">
             🔊 <span className="noise-word">“{target.noise}”</span>
           </button>
         ),
-        afterCorrect: async () => {
-          await say(`The ${target.thing} says ${target.noise}`)
-          await playSfx(target.sfx as Sfx)
-        },
+        afterCorrect: () => say(`The ${target.thing} says ${spokenNoise(target)}!`),
       }
     },
     [p],

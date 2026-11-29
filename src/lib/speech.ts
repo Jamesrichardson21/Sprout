@@ -2,7 +2,7 @@
 //
 // Clips come from two packs built by tools/render-audio.py:
 //   audio/voice.mp3 + voice.json  every spoken line, word and phonics sound
-//   audio/sfx.mp3   + sfx.json    sound effects and animal noises
+//   audio/sfx.mp3   + sfx.json    interface sound effects (CC0, uisfx)
 // They play through <audio> elements, which work in Android WebViews (no
 // speech synthesis there) and ignore the iPhone silent switch. The device's
 // own voice is only a fallback, e.g. for a child's name.
@@ -280,8 +280,6 @@ export async function playSegmented(soundIds: string[], gapMs = 350): Promise<vo
 export type Sfx =
   | 'pop' | 'tap' | 'correct' | 'sparkle' | 'tryagain' | 'ding' | 'blip' | 'twinkle' | 'fanfare'
   | 'drum' | 'whistle' | 'click' | 'whoosh'
-  | 'clock' | 'train' | 'car' | 'drum-beat' | 'bell' | 'bee' | 'snake'
-  | 'cow' | 'dog' | 'duck' | 'sheep' | 'pig' | 'cat' | 'owl' | 'lion' | 'horse'
 
 /** Fire-and-forget sound effect. `rate` above 1 raises the pitch (for rising blips). */
 export function playSfx(name: Sfx, rate = 1): Promise<void> {
