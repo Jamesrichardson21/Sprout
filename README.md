@@ -4,6 +4,10 @@ Sprout is a tablet-first learning app for 3 to 5 year olds: phonics, numbers, ma
 
 This repository is the **MVP prototype** of the *Early Years Learning App (Ages 3–5) — Product Specification*. It covers the roadmap's MVP scope: phonics stages 0–2, maths to 10 (and beyond for 5-year-olds), Mark Makers tracing, a parent area and offline play.
 
+## Try it
+
+**Full app:** https://jamesrichardson21.github.io/Sprout/ works offline once opened, can be added to a home screen, and lets a grown-up record their own voice. It's rebuilt from `main` on every push (`.github/workflows/pages.yml`). A preview copy inside Claude can't use the microphone.
+
 ## Run it
 
 ```bash
@@ -88,7 +92,7 @@ This needs `npm install` (for uisfx), the [Piper](https://github.com/rhasspy/pip
 
 There are two ways to replace the synthetic voice with yours.
 
-**In the app (one device).** Open Grown-ups → **My voice**. Pick a group (Sounds, Picture words, Alien words, Other words, Sentences), then for each item tap 🔈 to hear the app, 🎤 to record (it stops when you go quiet, or tap ⏹), ▶ to check yours, and 🗑 to redo it. Recordings are trimmed, levelled and kept on that device. Tick **Use my recordings** to hear them in the games. If the microphone isn't available, record on your phone's voice memo app and use ⬆ (one file) or **Upload many files** (named as in the list, e.g. `sound-sh.m4a`, `chair.m4a`).
+**In the app (one device).** Open the Grown-ups area, then **My voice**. Pick **Letter sounds** (or Picture words, Alien words, Sentences) and tap **Record … one by one**. Each letter or word comes up big with its picture: tap 🔈 to hear the app's version, tap the red button and say it (it stops when you go quiet), listen back, then **✓ Keep, next** or **🔁 Record again**. You can also record any single item from the list with 🎤. Recordings are trimmed, levelled and kept on that device. Tick **Use my recordings** to hear them in the games. (Files recorded elsewhere can still be added under *Other ways to add recordings*.)
 
 **Built into the app (every device).** Record one file per clip, named after the `file` column of `docs/recording-script.csv` (any format ffmpeg reads), put them in one folder and run:
 

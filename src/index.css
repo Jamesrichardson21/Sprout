@@ -2906,3 +2906,123 @@ h3 {
     padding: 14px 22px;
   }
 }
+
+/* ---------- My voice: guided recorder ---------- */
+.record-big {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  margin: 12px 0;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #d23a2a;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  box-shadow: 0 0 0 calc(var(--level, 0) * 14px) rgba(210, 58, 42, 0.25), 0 4px 0 rgba(0, 0, 0, 0.15);
+  transition: box-shadow 0.08s;
+}
+
+.record-start {
+  background: var(--green);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
+}
+
+.record-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  flex: none;
+}
+
+.record-start .record-dot {
+  background: #ff6b5a;
+  border: 3px solid #fff;
+}
+
+.record-on .record-dot {
+  border-radius: 4px;
+  animation: pulse 1s ease-in-out infinite;
+}
+
+.recorder-top,
+.recorder-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.recorder-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 0 6px;
+  text-align: center;
+}
+
+.recorder-pic {
+  font-size: 110px;
+  line-height: 1;
+}
+
+.recorder-grapheme {
+  font-size: 96px;
+  line-height: 1;
+}
+
+.recorder-text {
+  font-size: 34px;
+  line-height: 1.2;
+}
+
+.recorder-done {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--green);
+}
+
+.recorder-actions,
+.recorder-check {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.recorder-check .btn-primary,
+.recorder-check .btn-secondary {
+  min-height: 56px;
+  font-size: 16px;
+}
+
+.studio-more summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+/* Phones: grown-ups tabs in one scrolling row under the title. */
+@media (max-width: 600px) {
+  .parent-bar {
+    gap: 8px 12px;
+    justify-content: space-between;
+  }
+  .parent-bar .tabs {
+    order: 3;
+    flex: 1 1 100%;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .parent-bar .tab {
+    flex: none;
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+}
